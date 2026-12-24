@@ -96,17 +96,24 @@ export function saveState() {
         return layerCopy;
     });
 
+    if (window.SSImageTransform?.getHistoryState) {
+        state.images = window.SSImageTransform.getHistoryState();
+    }
+
     // Only save if state has actually changed. Image data URLs are compared
     // with === per layer instead of being serialized; timestamp is ignored.
     const lastState = historyState.undoStack[historyState.undoStack.length - 1];
     const skipKeys = function (key, value) {
-        return key === 'timestamp' || key === 'src' || key === 'imageData' ? undefined : value;
+        return ['timestamp', 'src', 'imageData', 'bitmap'].includes(key) ? undefined : value;
     };
     const unchanged =
         lastState &&
         JSON.stringify(state, skipKeys) === JSON.stringify(lastState, skipKeys) &&
         state.layers.every(function (layer, i) {
             return layer.src === lastState.layers[i].src && layer.imageData === lastState.layers[i].imageData;
+        }) &&
+        (state.images || []).every(function (image, i) {
+            return image.bitmap === lastState.images?.[i]?.bitmap;
         });
     if (!unchanged) {
         historyState.undoStack.push(state);
@@ -193,6 +200,8 @@ export function restoreState(state) {
     }
     // The image canvas covers the same slides as the designer canvas.
     window.SSImageTransform?.setCanvasSteps?.(canvasState.sections);
+    // Backups and templates carry no images; those on the canvas then stay.
+    if (state.images) window.SSImageTransform?.setHistoryState?.(state.images);
 
     // Clear current layers
     layerState.layers = [];

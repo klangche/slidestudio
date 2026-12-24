@@ -1140,6 +1140,7 @@ import { snapBox, snapReset } from './guidance.js';
         if (typeof window.refreshBackgroundPalette === 'function') {
             window.refreshBackgroundPalette();
         }
+        recordHistory(); // adds nothing if the gesture changed nothing
         // A lip click (no drag) opens the text editor.
         if (openLipEditor) {
             const img = getSelectedImage();
@@ -1627,6 +1628,7 @@ import { snapBox, snapReset } from './guidance.js';
             draw();
             computeHandles();
             notifySelectionChange();
+            recordHistory();
         };
         img.src = url;
     }
@@ -1930,6 +1932,7 @@ import { snapBox, snapReset } from './guidance.js';
         img.flipX = !img.flipX;
         draw();
         computeHandles();
+        recordHistory();
     }
 
     function flipVertical() {
@@ -1950,6 +1953,7 @@ import { snapBox, snapReset } from './guidance.js';
         img.flipY = !img.flipY;
         draw();
         computeHandles();
+        recordHistory();
     }
 
     function duplicateImage() {
@@ -1977,6 +1981,7 @@ import { snapBox, snapReset } from './guidance.js';
         draw();
         computeHandles();
         notifySelectionChange();
+        recordHistory();
     }
 
     function deleteImage() {
@@ -1990,6 +1995,7 @@ import { snapBox, snapReset } from './guidance.js';
         draw();
         computeHandles();
         notifySelectionChange();
+        recordHistory();
     }
 
     function toggleLock() {
@@ -2004,6 +2010,7 @@ import { snapBox, snapReset } from './guidance.js';
         }
         draw();
         notifySelectionChange();
+        recordHistory();
         return img.locked;
     }
 
@@ -2044,6 +2051,7 @@ import { snapBox, snapReset } from './guidance.js';
         draw();
         computeHandles();
         notifySelectionChange();
+        recordHistory();
         return !!img.polaroid;
     }
 
@@ -2052,6 +2060,7 @@ import { snapBox, snapReset } from './guidance.js';
         if (!img) return;
         img.shadow = !img.shadow;
         draw();
+        recordHistory();
     }
 
     function toggleGrayscale() {
@@ -2059,6 +2068,7 @@ import { snapBox, snapReset } from './guidance.js';
         if (!img) return;
         img.grayscale = !img.grayscale;
         draw();
+        recordHistory();
     }
 
     function replaceImage(file) {
@@ -2106,6 +2116,7 @@ import { snapBox, snapReset } from './guidance.js';
 
                     draw();
                     computeHandles();
+                    recordHistory();
                 });
             };
             imgEl.src = e.target.result;
@@ -2127,8 +2138,38 @@ import { snapBox, snapReset } from './guidance.js';
         };
     }
 
+    // Undo history. Plain fields are copied, the bitmap is kept by reference:
+    // flip and replace give an image a new bitmap instead of editing it.
+    function copyImage(img) {
+        return {
+            ...img,
+            position: { ...img.position },
+            visibleRect: { ...img.visibleRect },
+            polaroid: img.polaroid ? JSON.parse(JSON.stringify(img.polaroid)) : img.polaroid
+        };
+    }
+
+    function getHistoryState() {
+        return state.images.map(copyImage);
+    }
+
+    function setHistoryState(images) {
+        state.images = images.map(copyImage);
+        if (!getSelectedImage()) state.selectedImageId = null;
+        draw();
+        computeHandles();
+        notifySelectionChange();
+    }
+
+    // Call once after every finished change to an image.
+    function recordHistory() {
+        if (typeof window.saveState === 'function') window.saveState();
+    }
+
     // Export SSImageTransform for integration with other modules
     window.SSImageTransform = {
+        getHistoryState: getHistoryState,
+        setHistoryState: setHistoryState,
         setCanvasSteps: setCanvasSteps,
         draw: draw,
         computeHandles: computeHandles,

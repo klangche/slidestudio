@@ -8,7 +8,8 @@
     "save-state": "node tests/save-state.mjs",
     "keep-images": "node tests/keep-images.mjs",
     "backup": "node tests/backup.mjs",
-    "undo-redo": "node tests/undo-redo.mjs"
+    "undo-redo": "node tests/undo-redo.mjs",
+    "undo-images": "node tests/undo-images.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

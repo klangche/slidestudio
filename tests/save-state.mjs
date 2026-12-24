@@ -41,6 +41,17 @@ const result = await page.evaluate(async () => {
         });
     }
 
+    // Plus 5 uploaded images of about 4.5 MB each (noise does not compress).
+    for (let i = 0; i < 5; i++) {
+        const noise = new OffscreenCanvas(1100, 1100);
+        const ctx = noise.getContext('2d');
+        const data = ctx.createImageData(1100, 1100);
+        for (let j = 0; j < data.data.length; j++) data.data[j] = Math.random() * 256;
+        ctx.putImageData(data, 0, 0);
+        window.importImageToCanvas(await noise.convertToBlob({ type: 'image/png' }));
+    }
+    while (window.ImageTransform.getState().images.length < 5) await new Promise(r => setTimeout(r, 50));
+
     // Each save moves a layer, so every save compares and pushes a snapshot.
     const times = [];
     for (let i = 0; i < 9; i++) {
