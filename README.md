@@ -16,7 +16,8 @@ HTTP server — see [Running](#running).
 - Images: upload, move, scale, rotate, flip, crop and lock.
 - Rich text layers with web fonts, edited in place.
 - Snapping to canvas edges, slide borders and other layers, with guide overlays.
-- Undo / redo, zoom and pan, background color.
+- Undo / redo (header buttons, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y; not
+  yet for uploaded images), zoom and pan, background color.
 - ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
   full canvas.
 - JSON backups and named templates (stored in the browser).
@@ -209,7 +210,8 @@ DOM-layer operations wired to the sidebar tool buttons:
 ### `js/keyboard.js`
 
 Arrow-key nudge (1 px, hold-to-repeat with acceleration state), clamps to canvas
-bounds, applies magnet snapping per step, `saveState()` after each move.
+bounds, applies magnet snapping per step, `saveState()` after each move. Also the
+undo/redo shortcuts, ignored while typing or with the text editor open.
 
 ### `js/export.js`
 

@@ -191,6 +191,8 @@ export function restoreState(state) {
         designerCanvas.style.width = canvasState.width + 'px';
         designerCanvas.style.height = canvasState.height + 'px';
     }
+    // The image canvas covers the same slides as the designer canvas.
+    window.SSImageTransform?.setCanvasSteps?.(canvasState.sections);
 
     // Clear current layers
     layerState.layers = [];

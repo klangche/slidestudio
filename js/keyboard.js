@@ -1,7 +1,7 @@
 // Arrow-key movement of the selected layer.
 import { layerState, canvasState, magnetState } from './state.js';
 import { snapElementAt, snapReset } from './guidance.js';
-import { saveState } from './history.js';
+import { saveState, undo, redo } from './history.js';
 
 // Keyboard movement state
 let keyboardMoveState = {
@@ -13,7 +13,23 @@ let keyboardMoveState = {
     acceleratedSpeed: 2
 };
 
+// Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl+Y redo. Text fields and the
+// text editor keep the browser's own undo.
+function handleHistoryShortcut(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    const isRedo = key === 'y' || (key === 'z' && e.shiftKey);
+    if (!isRedo && key !== 'z') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+    if (document.getElementById('ss-text2Popup')?.style.display === 'flex') return;
+
+    e.preventDefault();
+    if (isRedo) redo();
+    else undo();
+}
+
 export function initializeKeyboardMovement() {
+    document.addEventListener('keydown', handleHistoryShortcut);
     document.addEventListener('keydown', function (e) {
         if (!layerState.selectedLayer) return;
 

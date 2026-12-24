@@ -7,7 +7,8 @@
     "restore-state": "node tests/restore-state.mjs",
     "save-state": "node tests/save-state.mjs",
     "keep-images": "node tests/keep-images.mjs",
-    "backup": "node tests/backup.mjs"
+    "backup": "node tests/backup.mjs",
+    "undo-redo": "node tests/undo-redo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
