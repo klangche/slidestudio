@@ -1,0 +1,38 @@
+# Controlroom: re-runs a CI run when a job never got a runner (no step ran),
+# up to 3 attempts. A job where a step ran and failed is a real failure and
+# is never re-run. Workflows to watch: .controlroom/ci.json
+# {"retry_workflows": ["CI", "Branch screenshots"]} (default both).
+# Note: workflow_run only works from the default branch.
+name: retry-no-runner
+on:
+  workflow_run:
+    workflows: ["*"]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt <= 3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .controlroom
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          NAME: ${{ github.event.workflow_run.name }}
+        run: |
+          watch='["CI","Branch screenshots"]'
+          [ ! -f .controlroom/ci.json ] || watch=$(jq -c '.retry_workflows // ["CI","Branch screenshots"]' .controlroom/ci.json)
+          printf '%s' "$watch" | jq -e --arg n "$NAME" 'index($n)' >/dev/null || { echo "Not a watched workflow: $NAME"; exit 0; }
+          # Failed jobs; a step "ran" if its conclusion is success, failure or cancelled.
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.conclusion == "failure")]')
+          [ "$(printf '%s' "$jobs" | jq length)" -gt 0 ] || { echo "No failed job"; exit 0; }
+          if printf '%s' "$jobs" | jq -e 'any(.[]; any(.steps[]?; .conclusion == "success" or .conclusion == "failure" or .conclusion == "cancelled"))' >/dev/null; then
+            echo "A step ran and failed: real failure, not re-running"; exit 0
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN/rerun-failed-jobs"
