@@ -452,6 +452,20 @@ function parseText2Lines(linesStr, textContent) {
     });
 }
 
+// Rendering and registering a text box re-derive what was saved from rounded
+// numbers (and reset the rotation). Put it back as saved, or undo loses it and
+// the next saveState() takes the difference for a change and wipes redo.
+function applySavedText2(element, layerData) {
+    ['text2Lines', 'text2Scale', 'text2Crop', 'text2Rot', 'text2BaseW', 'text2BaseH', 'text2Font'].forEach(
+        function (key) {
+            if (layerData[key]) element.dataset[key] = layerData[key];
+        }
+    );
+    element.style.transform = layerData.transform || '';
+    element.style.width = layerData.size.width + 'px';
+    element.style.height = layerData.size.height + 'px';
+}
+
 function restoreTextLayer(layerData) {
     const isText2 = !!layerData.isText2;
     const textElement = document.createElement('div');
@@ -520,15 +534,7 @@ function restoreTextLayer(layerData) {
         if (layerData.text2BaseH) state.baseH = layerData.text2BaseH;
         if (window.SSTextEditor2 && typeof window.SSTextEditor2.renderContentToElement === 'function') {
             window.SSTextEditor2.renderContentToElement(textElement, data, state);
-            // Rendering rewrites some of what was saved (rotation back to 0,
-            // rounded offsets, extra keys on the lines). Put it back as saved, or
-            // undo loses it and the next saveState() wipes redo.
-            ['text2Lines', 'text2Scale', 'text2Crop', 'text2Rot', 'text2BaseW', 'text2BaseH', 'text2Font'].forEach(
-                function (key) {
-                    if (layerData[key]) textElement.dataset[key] = layerData[key];
-                }
-            );
-            textElement.style.transform = layerData.transform || '';
+            applySavedText2(textElement, layerData);
         } else {
             // Fallback without the text2 module: plain single-block text.
             const fallbackContent = document.createElement('div');
@@ -596,8 +602,7 @@ function restoreTextLayer(layerData) {
         // text2 boxes use the ImageTransform handles (image-identical behavior).
         if (window.SSTextEditor2 && typeof window.SSTextEditor2.registerWithImageTransform === 'function') {
             window.SSTextEditor2.registerWithImageTransform(textElement);
-            // It re-derives the crop offset from rounded numbers.
-            textElement.style.transform = layerData.transform || '';
+            applySavedText2(textElement, layerData);
         }
     } else {
         if (window.SSText && typeof SSText.setupTextResizeHandlers === 'function') {
