@@ -107,6 +107,22 @@ for (const id of ['#ss-moveToTopBtn', '#ss-moveUpBtn', '#ss-deleteImageBtn']) {
     await page.click('#ss-undoBtn');
 }
 
+// A rotated text box comes back rotated, and as the same state.
+const saved = () => page.evaluate(() => JSON.stringify(window.historyState.undoStack.at(-1).layers[0]));
+await page.locator('.ss-text2-element').click();
+const grip = await page.locator('#ss-text2-handles [data-handle-id="rotate"]').boundingBox();
+await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+await page.mouse.down();
+await page.mouse.move(grip.x + 40, grip.y + 15, { steps: 3 });
+await page.mouse.up();
+const rotated = await saved();
+await page.click('#ss-addSection');
+await page.click('#ss-undoBtn');
+const redoable = await depth();
+await page.evaluate(() => window.saveState());
+if ((await saved()) !== rotated) errors.push(`rotated text after undo: ${await saved()} != ${rotated}`);
+if ((await depth()) !== redoable) errors.push('saving the restored state wiped redo');
+
 // The shortcut waits until a drag is over.
 const at = await page.locator('.ss-text2-element').boundingBox();
 await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);

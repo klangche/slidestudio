@@ -111,6 +111,25 @@ if ((await images()) !== imageStart || (await textAt()) !== textMoved) errors.pu
 await page.click('#ss-undoBtn');
 if ((await textAt()) !== textStart) errors.push('second undo was not the text move');
 
+// A click that changes nothing must not wipe redo, also after an undo has
+// rebuilt the text box.
+const redoDepth = () => page.evaluate(() => window.historyState.redoStack.length);
+const waiting = await redoDepth();
+await page.mouse.click(...(await imagePoint()));
+if ((await redoDepth()) !== waiting)
+    errors.push(`a click after undo changed redo from ${waiting} to ${await redoDepth()}`);
+
+// Flipping back and forth reuses bitmaps instead of keeping a new one each time.
+const bitmaps = await page.evaluate(async () => {
+    const seen = new Set();
+    for (const flip of ['H', 'H', 'V', 'H', 'V', 'H', 'H', 'V', 'V', 'H']) {
+        window.SSImageTransform['flip' + (flip === 'H' ? 'Horizontal' : 'Vertical')]();
+        seen.add(window.SSImageTransform.getSelectedImage().bitmap);
+    }
+    return seen.size;
+});
+if (bitmaps > 4) errors.push(`10 flips of one image made ${bitmaps} bitmaps, expected at most 4`);
+
 await page.locator('.ss-collapsible-header', { hasText: 'Backup Work' }).click();
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('#ss-backupBtn')]);
 if (/"images"|"bitmap"/.test(readFileSync(await download.path(), 'utf8'))) errors.push('backup holds image state');

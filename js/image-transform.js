@@ -1898,18 +1898,29 @@ import { snapBox, snapReset } from './guidance.js';
 
     // Image manipulation functions
 
-    // Bake a flip into the bitmap itself (returns a new canvas; the original
-    // bitmap is left untouched so duplicates/undo keep their own reference).
+    // Bake a flip into the bitmap itself (returns a canvas; the original bitmap
+    // is left untouched so duplicates and undo keep their own reference). Each
+    // source bitmap has at most 4 orientations, made once, so repeated flipping
+    // does not fill the undo history with copies.
+    const mirrors = new WeakMap(); // bitmap -> { variants, orientation }
+
     function mirrorBitmap(bitmap, flipX, flipY) {
         if (!bitmap || (!flipX && !flipY)) return bitmap;
-        const c = document.createElement('canvas');
-        c.width = bitmap.width;
-        c.height = bitmap.height;
-        const ctx = c.getContext('2d');
-        ctx.translate(flipX ? c.width : 0, flipY ? c.height : 0);
-        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-        ctx.drawImage(bitmap, 0, 0);
-        return c;
+        if (!mirrors.has(bitmap)) mirrors.set(bitmap, { variants: [bitmap], orientation: 0 });
+        const { variants, orientation } = mirrors.get(bitmap);
+        const target = orientation ^ (flipX ? 1 : 0) ^ (flipY ? 2 : 0);
+        if (!variants[target]) {
+            const c = document.createElement('canvas');
+            c.width = bitmap.width;
+            c.height = bitmap.height;
+            const ctx = c.getContext('2d');
+            ctx.translate(flipX ? c.width : 0, flipY ? c.height : 0);
+            ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+            ctx.drawImage(bitmap, 0, 0);
+            variants[target] = c;
+            mirrors.set(c, { variants, orientation: target });
+        }
+        return variants[target];
     }
 
     function flipHorizontal() {
