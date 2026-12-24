@@ -28,6 +28,7 @@ export function addSection() {
     updateResolutionDisplay();
     updateButtonStates();
     setInitialZoom();
+    if (typeof window.saveState === 'function') window.saveState();
 
     if (guidanceState.active) {
         updateGuidanceOverlay();
@@ -78,6 +79,7 @@ export function removeSection() {
     updateResolutionDisplay();
     updateButtonStates();
     setInitialZoom();
+    if (typeof window.saveState === 'function') window.saveState();
 
     if (guidanceState.active) {
         updateGuidanceOverlay();

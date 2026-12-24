@@ -569,6 +569,27 @@ button:disabled {
     gap: 5px;
 }
 
+/* Phones: the project name gives way so the header buttons stay on screen */
+@media (max-width: 480px) {
+    .ss-header-left {
+        min-width: 0;
+    }
+
+    .ss-project-name-container {
+        flex: 0 1 200px;
+        min-width: 0;
+        margin: 0 4px;
+    }
+
+    .ss-header-right {
+        gap: 6px;
+    }
+
+    .ss-undo-redo-button {
+        min-width: 28px;
+    }
+}
+
 .ss-undo-redo-button {
     background: none !important;
     border: none !important;
@@ -582,6 +603,7 @@ button:disabled {
     align-items: center;
     justify-content: center;
     width: 32px;
+    min-width: 32px;
     height: 32px;
     opacity: 0.7;
 }
