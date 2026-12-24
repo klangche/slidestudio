@@ -27,8 +27,8 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           ok=1
-          if ! printf '%s' "$BRANCH" | grep -Eq '^(feat|fix|docs|debug)/[a-z0-9][a-z0-9-]*$'; then
-            echo "Branch '$BRANCH' must be feat/, fix/, docs/ or debug/ plus a short lowercase slug (AGENTS.md section 6)."
+          if ! printf '%s' "$BRANCH" | grep -Eq '^(feat|fix|docs|debug|claude)/[a-z0-9][a-z0-9-]*$'; then
+            echo "Branch '$BRANCH' must be feat/, fix/, docs/, debug/ or claude/ plus a short lowercase slug (AGENTS.md section 6)."
             ok=0
           fi
           if ! printf '%s' "$TITLE" | grep -Eq '^(Added|Changed|Fixed|Removed|Security)!?: .+'; then

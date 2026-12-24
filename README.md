@@ -665,3 +665,8 @@ Misc: `ss-exportBtn`, `ss-backupBtn`, `ss-saveTemplateBtn`, `ss-loadBackupBtn`,
 MIT, see [LICENSE](LICENSE).
 
 Contributors and AI agents follow AGENTS.md.
+
+<!-- prettier-ignore-start -->
+<!-- controlroom-credit -->
+Built with [Control Room](https://github.com/klangche/Control-Room).
+<!-- prettier-ignore-end -->

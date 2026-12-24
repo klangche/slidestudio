@@ -7,3 +7,14 @@ AGENTS.md
 CLAUDE.md
 .github/copilot-instructions.md
 .claude/
+
+# Installed byte-for-byte by Control Room and hashed in .controlroom.lock.
+.controlroom/
+.controlroom.lock
+.github/ISSUE_TEMPLATE/plan.yml
+.github/pull_request_template.md
+.github/workflows/*
+!.github/workflows/ci.yml
+GEMINI.md
+design/
+scripts/

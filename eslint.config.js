@@ -2,7 +2,8 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-    { ignores: ['node_modules/'] },
+    // scripts/ is installed by Control Room.
+    { ignores: ['node_modules/', 'scripts/'] },
     js.configs.recommended,
     {
         files: ['js/**/*.js'],
