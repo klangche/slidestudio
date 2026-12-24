@@ -74,6 +74,49 @@ await page.click('#ss-addSection');
 await page.click('#ss-undoBtn');
 if ((await imageWidth()) !== 1080) errors.push(`image canvas is ${await imageWidth()} wide after undoing a slide`);
 
+// Each action is its own step: undoing one keeps the one before it.
+const layers = () =>
+    page.evaluate(() => ({
+        slides: window.canvasState.sections,
+        texts: window.layerState.layers.filter(l => l.element.style.display !== 'none').length,
+        z: window.layerState.layers[0]?.element.style.zIndex
+    }));
+const same = async (label, want) => {
+    const got = JSON.stringify(await layers());
+    if (got !== JSON.stringify(want)) errors.push(`${label}: expected ${JSON.stringify(want)}, got ${got}`);
+};
+const before = await layers();
+await page.click('#ss-addSection');
+await page.click('#ss-undoBtn');
+await same('undo of add slide', before);
+await page.click('#ss-redoBtn');
+await same('redo of add slide', { ...before, slides: 2 });
+await page.click('#ss-removeSection');
+await page.click('#ss-undoBtn');
+await same('undo of remove slide', { ...before, slides: 2 });
+
+for (const id of ['#ss-moveToTopBtn', '#ss-moveUpBtn', '#ss-deleteImageBtn']) {
+    await page.locator('.ss-text2-element').click();
+    const was = await layers();
+    await page.click(id);
+    const now = await layers();
+    await page.click('#ss-undoBtn');
+    await same('undo of ' + id, was);
+    await page.click('#ss-redoBtn');
+    await same('redo of ' + id, now);
+    await page.click('#ss-undoBtn');
+}
+
+// The shortcut waits until a drag is over.
+const at = await page.locator('.ss-text2-element').boundingBox();
+await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+await page.mouse.down();
+await page.mouse.move(at.x + at.width / 2 + 30, at.y + at.height / 2 + 30, { steps: 3 });
+const redoBefore = await depth();
+await page.keyboard.press('Control+z');
+if ((await depth()) !== redoBefore) errors.push('Ctrl+Z in the middle of a drag called undo()');
+await page.mouse.up();
+
 await browser.close();
 if (errors.length) {
     console.error('Undo/redo test failed:\n' + errors.join('\n'));

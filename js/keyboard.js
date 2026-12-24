@@ -13,9 +13,13 @@ let keyboardMoveState = {
     acceleratedSpeed: 2
 };
 
+// Undo rebuilds the layers, so it has to wait until a drag is over.
+let pointerIsDown = false;
+
 // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl+Y redo. Text fields and the
 // text editor keep the browser's own undo.
 function handleHistoryShortcut(e) {
+    if (pointerIsDown) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     const isRedo = key === 'y' || (key === 'z' && e.shiftKey);
@@ -30,6 +34,10 @@ function handleHistoryShortcut(e) {
 
 export function initializeKeyboardMovement() {
     document.addEventListener('keydown', handleHistoryShortcut);
+    window.addEventListener('pointerdown', () => (pointerIsDown = true), true);
+    ['pointerup', 'pointercancel', 'blur'].forEach(type =>
+        window.addEventListener(type, () => (pointerIsDown = false), true)
+    );
     document.addEventListener('keydown', function (e) {
         if (!layerState.selectedLayer) return;
 

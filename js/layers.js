@@ -28,6 +28,7 @@ export function deleteSelectedLayer() {
     }
 
     layerState.selectedLayer = null;
+    saveState();
     updateLayerOrderButtons();
 }
 
@@ -213,6 +214,7 @@ export function moveLayerToTop() {
     if (layerIndex !== -1) {
         layerState.layers[layerIndex].zIndex = newZIndex;
     }
+    saveState();
 }
 
 export function moveLayerUp() {
@@ -229,6 +231,7 @@ export function moveLayerUp() {
     if (layerIndex !== -1) {
         layerState.layers[layerIndex].zIndex = newZIndex;
     }
+    saveState();
 }
 
 export function moveLayerDown() {
@@ -247,6 +250,7 @@ export function moveLayerDown() {
             layerState.layers[layerIndex].zIndex = newZIndex;
         }
     }
+    saveState();
 }
 
 export function moveLayerToBottom() {
@@ -261,6 +265,7 @@ export function moveLayerToBottom() {
     if (layerIndex !== -1) {
         layerState.layers[layerIndex].zIndex = 10;
     }
+    saveState();
 }
 
 export function updateImageToolButtons() {
