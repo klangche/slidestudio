@@ -35,9 +35,9 @@ function handleHistoryShortcut(e) {
 export function initializeKeyboardMovement() {
     document.addEventListener('keydown', handleHistoryShortcut);
     window.addEventListener('pointerdown', () => (pointerIsDown = true), true);
-    ['pointerup', 'pointercancel', 'blur'].forEach(type =>
-        window.addEventListener(type, () => (pointerIsDown = false), true)
-    );
+    ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => (pointerIsDown = false), true));
+    // Without capture: only the window losing focus, not a text box inside it.
+    window.addEventListener('blur', () => (pointerIsDown = false));
     document.addEventListener('keydown', function (e) {
         if (!layerState.selectedLayer) return;
 
