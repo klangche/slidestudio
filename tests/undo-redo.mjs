@@ -123,6 +123,38 @@ await page.evaluate(() => window.saveState());
 if ((await saved()) !== rotated) errors.push(`rotated text after undo: ${await saved()} != ${rotated}`);
 if ((await depth()) !== redoable) errors.push('saving the restored state wiped redo');
 
+// The slide background color is part of history.
+const color = () => page.evaluate(() => document.getElementById('ss-designer-canvas').style.backgroundColor);
+const pick = async hex => {
+    await page.fill('#ss-bgColorHex', hex);
+    await page.press('#ss-bgColorHex', 'Enter');
+};
+const plain = await color();
+await pick('#ff0000');
+const red = await color();
+if (red === plain) errors.push('picking a color did not change the background');
+await page.click('#ss-undoBtn');
+if ((await color()) !== plain) errors.push(`undo left the background ${await color()}`);
+await page.click('#ss-redoBtn');
+if ((await color()) !== red) errors.push(`redo left the background ${await color()}`);
+await page.click('#ss-undoBtn');
+await pick('#ff0000');
+if ((await color()) !== red) errors.push('the same color could not be picked again after undo');
+
+// A slider drag is one step.
+await page.click('#ss-bgCarPrev'); // to the sliders page
+const beforeDrag = await color();
+await page.evaluate(() => {
+    const red = document.querySelector('#ss-bgSliders [data-channel="R"]');
+    for (const v of [10, 60, 120]) {
+        red.value = v;
+        red.dispatchEvent(new Event('input'));
+    }
+    red.dispatchEvent(new Event('change'));
+});
+await page.click('#ss-undoBtn');
+if ((await color()) !== beforeDrag) errors.push(`one undo after a slider drag left ${await color()}`);
+
 // The shortcut waits until a drag is over.
 const at = await page.locator('.ss-text2-element').boundingBox();
 await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
