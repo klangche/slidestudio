@@ -546,6 +546,16 @@ export function refreshBackgroundPalette() {
 }
 window.refreshBackgroundPalette = refreshBackgroundPalette;
 
+// Undo and loading set the color without recording a new step.
+window.setBackgroundColor = function (color) {
+    const designerCanvas = document.getElementById('ss-designer-canvas');
+    if (!designerCanvas) return;
+    designerCanvas.style.backgroundColor = color;
+    state.color = state.committed = normalizeHex(designerCanvas.style.backgroundColor);
+    if (refs) syncControls();
+    refreshBackgroundPalette();
+};
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeBackgroundColorPicker);
 } else {

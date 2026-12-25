@@ -9,6 +9,7 @@ import { createResizeHandles, setupRotationHandler, adjustTextElementSize } from
 export function saveState() {
     const state = {
         canvasState: JSON.parse(JSON.stringify(canvasState)),
+        background: document.getElementById('ss-designer-canvas')?.style.backgroundColor || '#ffffff',
         layers: [],
         timestamp: Date.now()
     };
@@ -198,6 +199,8 @@ export function restoreState(state) {
         designerCanvas.style.width = canvasState.width + 'px';
         designerCanvas.style.height = canvasState.height + 'px';
     }
+    // Older backups and templates have no background; the current one stays.
+    if (state.background) window.setBackgroundColor?.(state.background);
     // The image canvas covers the same slides as the designer canvas.
     window.SSImageTransform?.setCanvasSteps?.(canvasState.sections);
     // Backups and templates carry no images; those on the canvas then stay.
