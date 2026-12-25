@@ -176,7 +176,6 @@ import {
         'Frijole',
         'Splash',
         'Mogra',
-        'Streetwear',
         'BlowBrush',
         'Graffonti',
         'Trashhand',
