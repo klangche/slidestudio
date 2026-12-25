@@ -59,6 +59,7 @@ jobs:
           npm run keep-images
           npm run backup
           npm run undo-redo
+          npm run undo-images
 
   lint:
     name: Prettier (all files) and ESLint (changed files)

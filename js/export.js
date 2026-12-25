@@ -700,9 +700,10 @@ export function downloadBackup(filename) {
             if (l.imageElement && l.imageElement.src) copy.imageData = l.imageElement.src;
             return copy;
         }),
+        // Image bitmaps cannot be written to JSON, so history goes without them.
         history: {
-            undoStack: historyState.undoStack || [],
-            redoStack: historyState.redoStack || []
+            undoStack: (historyState.undoStack || []).map(({ images, ...rest }) => rest),
+            redoStack: (historyState.redoStack || []).map(({ images, ...rest }) => rest)
         }
     };
     const blob = new Blob([JSON.stringify(exportState, null, 2)], { type: 'application/json' });

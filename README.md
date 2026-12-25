@@ -16,8 +16,8 @@ HTTP server — see [Running](#running).
 - Images: upload, move, scale, rotate, flip, crop and lock.
 - Rich text layers with web fonts, edited in place.
 - Snapping to canvas edges, slide borders and other layers, with guide overlays.
-- Undo / redo (header buttons, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y; not
-  yet for uploaded images), zoom and pan, background color.
+- Undo / redo (header buttons, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y), including
+  uploaded images, zoom and pan, background color.
 - ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
   full canvas.
 - JSON backups and named templates (stored in the browser).
@@ -436,7 +436,8 @@ worldToLocal(img, pWorld); // inverse
 
 ### Bridge APIs
 
-- `window.SSImageTransform` — `setCanvasSteps, draw, computeHandles,
+- `window.SSImageTransform` — `getHistoryState, setHistoryState, setCanvasSteps,
+draw, computeHandles,
 flipHorizontal, flipVertical, duplicateImage, deleteImage, toggleLock,
 toggleShadow, toggleGrayscale, replaceImage, hasSelectedImage,
 getSelectedImage, prepareSnapshot, getSnapRegions`.
@@ -466,6 +467,10 @@ and caps `historyState.maxHistory` (1000). `undo()`/`redo()` pop/push stacks and
 call `restoreState()`, which resets `canvasState`, clears all DOM layers except
 `#ss-guidance-overlay`, rebuilds every layer with `restoreImageLayer` /
 `restoreTextLayer`, re-runs `setInitialZoom()` and refreshes the guidance overlay.
+
+Uploaded images are part of each snapshot (`SSImageTransform.getHistoryState()`,
+bitmaps kept by reference), and `image-transform.js` calls `saveState()` once per
+finished action. Backups and templates carry no image state.
 
 ---
 

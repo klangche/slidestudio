@@ -2023,6 +2023,7 @@ import {
                 if (window.SSImageTransform && typeof window.SSImageTransform.draw === 'function') {
                     window.SSImageTransform.draw();
                 }
+                if (typeof window.saveState === 'function') window.saveState();
             }
             close();
             return;
