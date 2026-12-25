@@ -92,7 +92,9 @@ Without PowerShell, run the server directly:
 python dev-server.py --port 8000           # serves on http://localhost:8000
 ```
 
-The project is also configured for Netlify (`netlify.toml`) and works fully offline
+Every merge into `main` publishes the web app to GitHub Pages
+(`.github/workflows/pages.yml`; in Settings > Pages the source must be "GitHub
+Actions"). It works fully offline
 once the service worker (`sw.js`) has cached the assets (`manifest.json` + `icons/`
 make it installable).
 

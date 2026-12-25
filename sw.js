@@ -1,35 +1,35 @@
-const CACHE_NAME = 'slidestudio-v3.0';
+const CACHE_NAME = 'slidestudio-v3.1';
 const urlsToCache = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/manifest.json',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-1024.png',
-  '/sw.js',
-  '/js/autosave.js',
-  '/js/background-color.js',
-  '/js/color-utils.js',
-  '/js/designer.js',
-  '/js/export.js',
-  '/js/guidance.js',
-  '/js/history.js',
-  '/js/image-transform.js',
-  '/js/keyboard.js',
-  '/js/layers.js',
-  '/js/main.js',
-  '/js/pwa-install.js',
-  '/js/sections.js',
-  '/js/selection.js',
-  '/js/selfcheck.js',
-  '/js/slidestudio.js',
-  '/js/state.js',
-  '/js/text-editor2.js',
-  '/js/text2-transform.js',
-  '/js/ui-helpers.js',
-  '/js/zoom.js'
+  './',
+  'index.html',
+  'style.css',
+  'manifest.json',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-1024.png',
+  'sw.js',
+  'js/autosave.js',
+  'js/background-color.js',
+  'js/color-utils.js',
+  'js/designer.js',
+  'js/export.js',
+  'js/guidance.js',
+  'js/history.js',
+  'js/image-transform.js',
+  'js/keyboard.js',
+  'js/layers.js',
+  'js/main.js',
+  'js/pwa-install.js',
+  'js/sections.js',
+  'js/selection.js',
+  'js/selfcheck.js',
+  'js/slidestudio.js',
+  'js/state.js',
+  'js/text-editor2.js',
+  'js/text2-transform.js',
+  'js/ui-helpers.js',
+  'js/zoom.js'
 ];
 
 // Install
@@ -46,7 +46,8 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames => {
       return Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
+          // Other sites on the same origin (github.io) keep their caches.
+          if (cacheName.startsWith('slidestudio-') && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
@@ -65,7 +66,8 @@ self.addEventListener('fetch', event => {
 
   // Network-first: always try the latest files from the server, fall back to cache when offline
   event.respondWith(
-    fetch(event.request)
+    // Revalidate, so a new release is not mixed with files the browser still holds.
+    fetch(event.request, { cache: 'no-cache' })
       .then(networkResponse => {
         // Don't cache non-successful responses
         if (!networkResponse || networkResponse.status !== 200) {
@@ -88,7 +90,7 @@ self.addEventListener('fetch', event => {
           }
           // If it's a page request, return the cached homepage
           if (event.request.destination === 'document') {
-            return caches.match('/');
+            return caches.match('./');
           }
         });
       })
