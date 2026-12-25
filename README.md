@@ -20,7 +20,8 @@ HTTP server — see [Running](#running).
   uploaded images, zoom and pan, background color.
 - ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
   full canvas.
-- JSON backups and named templates (stored in the browser).
+- JSON backups (uploaded images included) and named templates (stored in the
+  browser, without uploaded images).
 - Works offline and installs as a PWA.
 
 ## Install
@@ -470,7 +471,7 @@ call `restoreState()`, which resets `canvasState`, clears all DOM layers except
 
 Uploaded images are part of each snapshot (`SSImageTransform.getHistoryState()`,
 bitmaps kept by reference), and `image-transform.js` calls `saveState()` once per
-finished action. Backups and templates carry no image state.
+finished action. Backups carry images in their own format; templates carry none.
 
 ---
 
@@ -541,10 +542,10 @@ duplicateSelected, toggleLock`.
      each cropped **centered vertically** within every 1080×1920 section, packaged
      with an in-file ZIP builder (`makeZip`). Returns
      `{ sections, files, filename }`.
-3. `downloadBackup(filename)` — JSON of `canvasState` + `layerState` layers
-   (+ image `data:` URLs for DOM image layers) + history stacks. Known gap:
-   images uploaded through the canvas path (`SSImageTransform`) are not in
-   `layerState`, so they are not in the backup.
+3. `downloadBackup(filename)` — JSON (format `version` 1.1) of `canvasState`,
+   the uploaded `images` (bitmaps as PNG data URLs), `layerState` layers
+   (+ image `data:` URLs for DOM image layers) and the history stacks without
+   images. `loadBackupFromFile(file)` restores it as one undo step.
 4. Templates — `saveTemplate(name)` / `listTemplates()` /
    `loadTemplateByName(name)` persist to `localStorage['ss_templates']`;
    `openLoadBackupDialog()` / `openLoadTemplateDialog()` restore from a JSON file.

@@ -2172,6 +2172,39 @@ import { snapBox, snapReset } from './guidance.js';
         notifySelectionChange();
     }
 
+    // Backups: the images with each bitmap as a PNG data URL.
+    function exportImages() {
+        const urls = new Map(); // duplicates share a bitmap, encode it once
+        return state.images.map(img => {
+            if (!urls.has(img.bitmap)) {
+                const c = document.createElement('canvas');
+                c.width = img.bitmap.width;
+                c.height = img.bitmap.height;
+                c.getContext('2d').drawImage(img.bitmap, 0, 0);
+                urls.set(img.bitmap, c.toDataURL('image/png'));
+            }
+            return { ...copyImage(img), bitmap: urls.get(img.bitmap) };
+        });
+    }
+
+    // Resolves to images for setHistoryState once every bitmap has loaded, so a
+    // broken backup changes nothing.
+    async function decodeImages(images) {
+        if (!images.every(i => Number.isInteger(i.id) && i.position && i.visibleRect && i.scale)) {
+            throw new Error('The backup holds a damaged image entry');
+        }
+        const bitmaps = new Map();
+        for (const { bitmap: url } of images) {
+            if (bitmaps.has(url)) continue;
+            const bitmap = new Image();
+            bitmap.src = url;
+            await bitmap.decode();
+            bitmaps.set(url, bitmap);
+        }
+        state.nextImageId = Math.max(state.nextImageId, ...images.map(img => img.id + 1));
+        return images.map(img => ({ ...img, domId: null, bitmap: bitmaps.get(img.bitmap) }));
+    }
+
     // Call once after every finished change to an image.
     function recordHistory() {
         if (typeof window.saveState === 'function') window.saveState();
@@ -2181,6 +2214,8 @@ import { snapBox, snapReset } from './guidance.js';
     window.SSImageTransform = {
         getHistoryState: getHistoryState,
         setHistoryState: setHistoryState,
+        exportImages: exportImages,
+        decodeImages: decodeImages,
         setCanvasSteps: setCanvasSteps,
         draw: draw,
         computeHandles: computeHandles,

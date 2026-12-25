@@ -1,5 +1,5 @@
 // Issues #55 and #56: every finished action on an uploaded image is one undo
-// step, undo and redo replay them exactly, and backups carry no image state.
+// step, undo and redo replay them exactly, and backup history carries no images.
 // Expects the repo served at BASE_URL.
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -132,7 +132,8 @@ if (bitmaps > 4) errors.push(`10 flips of one image made ${bitmaps} bitmaps, exp
 
 await page.locator('.ss-collapsible-header', { hasText: 'Backup Work' }).click();
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('#ss-backupBtn')]);
-if (/"images"|"bitmap"/.test(readFileSync(await download.path(), 'utf8'))) errors.push('backup holds image state');
+const { history } = JSON.parse(readFileSync(await download.path(), 'utf8'));
+if ([...history.undoStack, ...history.redoStack].some(s => s.images)) errors.push('backup history holds images');
 
 await browser.close();
 if (errors.length) {
