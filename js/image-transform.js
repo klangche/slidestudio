@@ -2190,6 +2190,9 @@ import { snapBox, snapReset } from './guidance.js';
     // Resolves to images for setHistoryState once every bitmap has loaded, so a
     // broken backup changes nothing.
     async function decodeImages(images) {
+        if (!images.every(i => Number.isInteger(i.id) && i.position && i.visibleRect && i.scale)) {
+            throw new Error('The backup holds a damaged image entry');
+        }
         const bitmaps = new Map();
         for (const { bitmap: url } of images) {
             if (bitmaps.has(url)) continue;

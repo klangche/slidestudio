@@ -203,7 +203,12 @@ document.addEventListener('DOMContentLoaded', function () {
     backupBtn.addEventListener('click', function () {
         let name = (projectName.textContent || '').trim() || 'slide_backup';
         name = name.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
-        window.Designer.downloadBackup(name + '_backup.json');
+        try {
+            window.Designer.downloadBackup(name + '_backup.json');
+        } catch (err) {
+            console.error('Backup failed', err);
+            alert('Backup failed: ' + err.message);
+        }
     });
 
     // Load Backup / Template button: restores a project from a JSON file

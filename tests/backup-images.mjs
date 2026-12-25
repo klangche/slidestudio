@@ -99,6 +99,25 @@ if ((await images()) !== '[]') errors.push('undo did not take the loaded images 
 await page.click('#ss-redoBtn');
 if ((await images()) !== before) errors.push('redo did not bring the loaded images back');
 
+// A broken file leaves the work as it was, and says so.
+let said;
+page.on('dialog', d => ((said = d.message()), d.accept()));
+for (const broken of [
+    { canvasState: json.canvasState, images: [], layers: [{ type: 'text' }] },
+    { ...json, images: [{ ...json.images[0], id: undefined }] }
+]) {
+    said = '';
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#ss-loadBackupBtn')]);
+    await chooser.setFiles({
+        name: 'broken.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(broken))
+    });
+    await page.waitForTimeout(800);
+    if ((await images()) !== before) errors.push('a broken backup changed the images');
+    if (!said) errors.push('a broken backup failed silently');
+}
+
 // A new upload after loading gets its own id.
 await upload();
 const ids = await page.evaluate(() => window.SSImageTransform.getHistoryState().map(i => i.id));

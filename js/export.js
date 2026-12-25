@@ -765,7 +765,14 @@ export function loadBackupFromFile(file) {
             try {
                 const { images, ...json } = JSON.parse(ev.target.result);
                 const decoded = images && (await window.SSImageTransform.decodeImages(images));
-                restoreState({ ...json, images: decoded });
+                saveState();
+                const current = historyState.undoStack[historyState.undoStack.length - 1];
+                try {
+                    restoreState({ ...json, images: decoded });
+                } catch (err) {
+                    restoreState(current); // half-restored: put the work back
+                    throw err;
+                }
                 saveState(); // so loading can be undone
                 resolve();
             } catch (err) {
@@ -791,6 +798,7 @@ export function openLoadBackupDialog() {
             })
             .catch(function (err) {
                 console.error('Failed to load backup', err);
+                alert('Could not load the backup: ' + err.message);
             });
     });
     input.click();
