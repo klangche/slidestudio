@@ -229,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
     restoreDefaultsBtn.addEventListener('click', function () {
         try {
             const confirmed = confirm(
-                'This will clear all locally stored data for SlideStudio (including the current project, templates and preferences). Continue?'
+                'This will clear all locally stored data for SlideStudio (including the current project and preferences). Continue?'
             );
             if (!confirmed) return;
             // Clear localStorage keys for this origin
