@@ -688,12 +688,18 @@ function currentSnapshot() {
 
 // Backup: download JSON of current state, uploaded images included. Format 1.1
 // added `images`; a file without it (1.0) still loads and leaves images alone.
+export function buildProject() {
+    return {
+        version: '1.1',
+        ...currentSnapshot(),
+        images: window.SSImageTransform?.exportImages?.() ?? []
+    };
+}
+
 export function downloadBackup(filename) {
     filename = filename || 'slide_backup_' + Date.now() + '.json';
     const exportState = {
-        version: '1.1',
-        ...currentSnapshot(),
-        images: window.SSImageTransform?.exportImages?.() ?? [],
+        ...buildProject(),
         // Image bitmaps cannot be written to JSON, so history goes without them.
         history: {
             undoStack: (historyState.undoStack || []).map(({ images, ...rest }) => rest),
@@ -730,22 +736,27 @@ export function loadTemplateByName(name) {
     }
 }
 
+// Replace the current project with a saved one, as one undo step. Throws and
+// leaves the work as it was if it cannot be read.
+export async function loadProject({ images, ...json }) {
+    const decoded = images && (await window.SSImageTransform.decodeImages(images));
+    saveState();
+    const current = historyState.undoStack[historyState.undoStack.length - 1];
+    try {
+        restoreState({ ...json, images: decoded });
+    } catch (err) {
+        restoreState(current); // half-restored: put the work back
+        throw err;
+    }
+    saveState(); // so loading can be undone
+}
+
 export function loadBackupFromFile(file) {
     return new Promise(function (resolve, reject) {
         const reader = new FileReader();
         reader.onload = async function (ev) {
             try {
-                const { images, ...json } = JSON.parse(ev.target.result);
-                const decoded = images && (await window.SSImageTransform.decodeImages(images));
-                saveState();
-                const current = historyState.undoStack[historyState.undoStack.length - 1];
-                try {
-                    restoreState({ ...json, images: decoded });
-                } catch (err) {
-                    restoreState(current); // half-restored: put the work back
-                    throw err;
-                }
-                saveState(); // so loading can be undone
+                await loadProject(JSON.parse(ev.target.result));
                 resolve();
             } catch (err) {
                 reject(err);

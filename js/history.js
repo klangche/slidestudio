@@ -125,11 +125,17 @@ export function saveState() {
 
         historyState.redoStack = [];
         updateUndoRedoButtons();
+        notifyChange();
     }
 }
 
 // Expose saveState globally so other modules can call it
 window.saveState = saveState;
+
+// Autosave listens for this.
+function notifyChange() {
+    document.dispatchEvent(new CustomEvent('ss-changed'));
+}
 
 export function undo() {
     if (historyState.undoStack.length < 2) return;
@@ -139,6 +145,7 @@ export function undo() {
     const previousState = historyState.undoStack[historyState.undoStack.length - 1];
     restoreState(previousState);
     updateUndoRedoButtons();
+    notifyChange();
 }
 
 export function redo() {
@@ -148,6 +155,7 @@ export function redo() {
     historyState.undoStack.push(nextState);
     restoreState(nextState);
     updateUndoRedoButtons();
+    notifyChange();
 }
 
 export function updateUndoRedoButtons() {

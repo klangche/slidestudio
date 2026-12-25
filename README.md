@@ -20,6 +20,7 @@ HTTP server — see [Running](#running).
   uploaded images, zoom and pan, background color.
 - ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
   full canvas.
+- Autosave in the browser, so a reload keeps the work (Restore Defaults clears it)
 - JSON backups (uploaded images included) and named templates (stored in the
   browser, without uploaded images).
 - Works offline and installs as a PWA.
@@ -166,7 +167,8 @@ sections, the **Export pages** button which calls
 `Designer.exportCanvasZip(name + '.zip')`, the **Backup** button
 (`Designer.downloadBackup(name + '_backup.json')`), **Load Backup / Template**
 (`Designer.openLoadBackupDialog()`), and **Restore Defaults** (clears
-`localStorage`/`sessionStorage` after a confirm, then reloads).
+`localStorage`/`sessionStorage` and the autosaved project after a confirm, then
+reloads).
 
 ### `js/zoom.js`
 

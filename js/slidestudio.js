@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
     restoreDefaultsBtn.addEventListener('click', function () {
         try {
             const confirmed = confirm(
-                'This will clear all locally stored data for SlideStudio (including templates and preferences). Continue?'
+                'This will clear all locally stored data for SlideStudio (including the current project, templates and preferences). Continue?'
             );
             if (!confirmed) return;
             // Clear localStorage keys for this origin
@@ -231,8 +231,8 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 sessionStorage.clear();
             } catch (e) {}
-            // Reload to reinitialize app state
-            window.location.reload();
+            // Reload once the autosaved project is gone
+            window.clearAutosave().finally(() => window.location.reload());
         } catch (e) {
             console.error('Failed to restore defaults', e);
             alert('Failed to restore defaults. Check console for details.');
