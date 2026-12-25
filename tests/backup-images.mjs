@@ -105,6 +105,8 @@ const template = await page.evaluate(() => {
 });
 if (template.includes('data:image') || template.includes('"images"')) errors.push('template holds images');
 
+// Start empty: autosave would otherwise bring the work back.
+await page.evaluate(() => window.clearAutosave());
 await page.reload();
 await page.waitForTimeout(1500);
 await openBackupSection();
