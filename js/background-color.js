@@ -79,9 +79,7 @@ function setColor(hex, commit) {
     const c = normalizeHex(hex);
     if (state.color !== c) {
         state.color = c;
-        const hsl = currentHsl();
-        state.hue = hsl[0];
-        state.sv = { s: hsl[1], v: hsl[2] + hsl[1] * Math.min(hsl[2], 1 - hsl[2]) };
+        syncPicker();
         const designerCanvas = document.getElementById('ss-designer-canvas');
         if (designerCanvas) designerCanvas.style.backgroundColor = c;
         syncControls();
@@ -91,6 +89,13 @@ function setColor(hex, commit) {
         updateCanvasColor(c);
         refreshBackgroundPalette();
     }
+}
+
+// Move the spectrum markers to the current color.
+function syncPicker() {
+    const hsl = currentHsl();
+    state.hue = hsl[0];
+    state.sv = { s: hsl[1], v: hsl[2] + hsl[1] * Math.min(hsl[2], 1 - hsl[2]) };
 }
 
 function commitCurrent() {
@@ -351,8 +356,10 @@ function buildSliders() {
             const r = parseInt(refs.sliders.querySelector('[data-channel="R"]').value, 10) || 0;
             const g = parseInt(refs.sliders.querySelector('[data-channel="G"]').value, 10) || 0;
             const b = parseInt(refs.sliders.querySelector('[data-channel="B"]').value, 10) || 0;
-            setColor(rgbToHex(r, g, b), true);
+            setColor(rgbToHex(r, g, b), false);
         });
+        // One history step per drag, not one per shade.
+        input.addEventListener('change', commitCurrent);
         row.appendChild(label);
         row.appendChild(input);
         row.appendChild(val);
@@ -407,7 +414,8 @@ function bindHex() {
         v = v.replace(/[^0-9A-F]/gi, '');
         if (v.length > 6) v = v.substring(0, 6);
         this.value = v;
-        if (v.length === 3 || v.length === 6) {
+        // Three digits wait for blur, they may be the start of six.
+        if (v.length === 6) {
             setColor('#' + v, true);
         }
     });
@@ -552,6 +560,7 @@ window.setBackgroundColor = function (color) {
     if (!designerCanvas) return;
     designerCanvas.style.backgroundColor = color;
     state.color = state.committed = normalizeHex(designerCanvas.style.backgroundColor);
+    syncPicker();
     if (refs) syncControls();
     refreshBackgroundPalette();
 };

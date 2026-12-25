@@ -141,6 +141,20 @@ await page.click('#ss-undoBtn');
 await pick('#ff0000');
 if ((await color()) !== red) errors.push('the same color could not be picked again after undo');
 
+// A slider drag is one step.
+await page.click('#ss-bgCarPrev'); // to the sliders page
+const beforeDrag = await color();
+await page.evaluate(() => {
+    const red = document.querySelector('#ss-bgSliders [data-channel="R"]');
+    for (const v of [10, 60, 120]) {
+        red.value = v;
+        red.dispatchEvent(new Event('input'));
+    }
+    red.dispatchEvent(new Event('change'));
+});
+await page.click('#ss-undoBtn');
+if ((await color()) !== beforeDrag) errors.push(`one undo after a slider drag left ${await color()}`);
+
 // The shortcut waits until a drag is over.
 const at = await page.locator('.ss-text2-element').boundingBox();
 await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
