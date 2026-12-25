@@ -21,8 +21,8 @@ HTTP server — see [Running](#running).
 - ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
   full canvas.
 - Autosave in the browser, so a reload keeps the work (Restore Defaults clears it)
-- JSON backups (uploaded images included) and named templates (stored in the
-  browser, without uploaded images).
+- JSON backups (uploaded images included) and templates (a JSON file without
+  uploaded images).
 - Works offline and installs as a PWA.
 
 ## Install
@@ -231,7 +231,7 @@ undo/redo shortcuts, ignored while typing or with the text editor open.
 ### `js/export.js`
 
 Full-canvas rendering, rich-text parsing for export, ZIP export, JSON backup and
-localStorage templates. See [Export](#export).
+template files. See [Export](#export).
 
 ### `js/image-transform.js`
 
@@ -560,9 +560,8 @@ duplicateSelected, toggleLock`.
    the uploaded `images` (bitmaps as PNG data URLs), the layers
    in the undo snapshot shape, and the history stacks without
    images. `loadBackupFromFile(file)` restores it as one undo step.
-4. Templates — `saveTemplate(name)` / `listTemplates()` /
-   `loadTemplateByName(name)` persist to `localStorage['ss_templates']`;
-   `openLoadBackupDialog()` / `openLoadTemplateDialog()` restore from a JSON file.
+4. Templates — `saveTemplate(filename)` downloads the project without the
+   uploaded images; `openLoadBackupDialog()` restores it like a backup.
 
 ---
 

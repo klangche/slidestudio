@@ -710,30 +710,11 @@ export function downloadBackup(filename) {
     downloadBlob(blob, filename);
 }
 
-// Templates: save to localStorage and load
-export function saveTemplate(name) {
-    // prompt for name if not provided
-    if (!name) name = window.prompt('Enter template name', 'template_' + Date.now());
-    if (!name) {
-        console.warn('Template save cancelled - no name provided');
-        return;
-    }
-    const templates = JSON.parse(localStorage.getItem('ss_templates') || '[]');
-    const exportState = currentSnapshot();
-    templates.push({ name: name, state: exportState, created: Date.now() });
-    localStorage.setItem('ss_templates', JSON.stringify(templates));
-}
-
-export function listTemplates() {
-    return JSON.parse(localStorage.getItem('ss_templates') || '[]');
-}
-
-export function loadTemplateByName(name) {
-    const templates = listTemplates();
-    const t = templates.find(x => x.name === name);
-    if (t && t.state) {
-        restoreState(t.state);
-    }
+// A template is a project file without the uploaded images, so loading one
+// keeps the images already on the canvas.
+export function saveTemplate(filename) {
+    const json = JSON.stringify({ version: '1.1', ...currentSnapshot() }, null, 2);
+    downloadBlob(new Blob([json], { type: 'application/json' }), filename || 'slide_template_' + Date.now() + '.json');
 }
 
 // Replace the current project with a saved one, as one undo step. Throws and
@@ -782,25 +763,6 @@ export function openLoadBackupDialog() {
             .catch(function (err) {
                 console.error('Failed to load backup', err);
                 alert('Could not load the backup: ' + err.message);
-            });
-    });
-    input.click();
-}
-
-// Open file dialog to load a template JSON and restore it
-export function openLoadTemplateDialog() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json';
-    input.addEventListener('change', function (e) {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        loadBackupFromFile(file)
-            .then(function () {
-                console.log('Template loaded');
-            })
-            .catch(function (err) {
-                console.error('Failed to load template', err);
             });
     });
     input.click();

@@ -195,7 +195,14 @@ document.addEventListener('DOMContentLoaded', function () {
     // Save Template button functionality
     const saveTemplateBtn = document.getElementById('ss-saveTemplateBtn');
     saveTemplateBtn.addEventListener('click', function () {
-        alert('Template saved successfully!');
+        let name = (projectName.textContent || '').trim() || 'slide';
+        name = name.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
+        try {
+            window.Designer.saveTemplate(name + '_template.json');
+        } catch (err) {
+            console.error('Save template failed', err);
+            alert('Save template failed: ' + err.message);
+        }
     });
 
     // Backup button: downloads the current project as a JSON file
@@ -222,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
     restoreDefaultsBtn.addEventListener('click', function () {
         try {
             const confirmed = confirm(
-                'This will clear all locally stored data for SlideStudio (including the current project, templates and preferences). Continue?'
+                'This will clear all locally stored data for SlideStudio (including the current project and preferences). Continue?'
             );
             if (!confirmed) return;
             // Clear localStorage keys for this origin
