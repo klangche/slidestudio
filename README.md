@@ -555,8 +555,8 @@ duplicateSelected, toggleLock`.
      with an in-file ZIP builder (`makeZip`). Returns
      `{ sections, files, filename }`.
 3. `downloadBackup(filename)` — JSON (format `version` 1.1) of `canvasState`,
-   the uploaded `images` (bitmaps as PNG data URLs), `layerState` layers
-   (+ image `data:` URLs for DOM image layers) and the history stacks without
+   the uploaded `images` (bitmaps as PNG data URLs), the layers
+   in the undo snapshot shape, and the history stacks without
    images. `loadBackupFromFile(file)` restores it as one undo step.
 4. Templates — `saveTemplate(name)` / `listTemplates()` /
    `loadTemplateByName(name)` persist to `localStorage['ss_templates']`;

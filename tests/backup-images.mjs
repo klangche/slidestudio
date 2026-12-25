@@ -68,6 +68,30 @@ await page.evaluate(() => {
 const before = await images();
 const drawn = await snapshot();
 
+// A resized and rotated text box must come back the same way.
+await page.click('#ss-addTextBtn');
+await page.click('#ss-text2EditablePreview');
+await page.keyboard.type('Hello');
+await page.click('#ss-text2Apply');
+await page.waitForTimeout(400);
+await page.click('.ss-text2-element');
+for (const [handle, dx, dy] of [
+    ['scale-br', 60, 30],
+    ['rotate', 50, 20]
+]) {
+    const grip = await page.locator(`#ss-text2-handles [data-handle-id="${handle}"]`).boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + dx, grip.y + dy, { steps: 4 });
+    await page.mouse.up();
+}
+const textBox = () =>
+    page.evaluate(() => {
+        const r = document.querySelector('.ss-text2-element').getBoundingClientRect();
+        return [r.x, r.y, r.width, r.height].map(Math.round).join();
+    });
+const textBefore = await textBox();
+
 await openBackupSection();
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('#ss-backupBtn')]);
 const file = await download.path();
@@ -90,6 +114,7 @@ const load = async () => {
     await page.waitForTimeout(1000);
 };
 await load();
+if ((await textBox()) !== textBefore) errors.push(`text box ${await textBox()}, expected ${textBefore}`);
 if ((await images()) !== before) errors.push('restored ' + (await images()) + ', expected ' + before);
 const off = await differing(drawn, await snapshot());
 if (off > 1000) errors.push(off + ' colour values differ after loading');
