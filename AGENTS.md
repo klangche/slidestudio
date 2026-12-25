@@ -444,3 +444,5 @@ Filled in by the setup pull request. Changed only by the owner.
   - 2026-10-28: the `dev` branch is not used. Work starts from main.
   - 2026-10-28: hosting is not decided. `netlify.toml` and
     `docker-compose.yml` stay until it is.
+  - 2026-12-25: the web app is hosted on GitHub Pages. `netlify.toml`,
+    `docker-compose.yml` and `_redirects.txt` are removed.

@@ -1,35 +1,35 @@
-const CACHE_NAME = 'slidestudio-v3.0';
+const CACHE_NAME = 'slidestudio-v3.1';
 const urlsToCache = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/manifest.json',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-1024.png',
-  '/sw.js',
-  '/js/autosave.js',
-  '/js/background-color.js',
-  '/js/color-utils.js',
-  '/js/designer.js',
-  '/js/export.js',
-  '/js/guidance.js',
-  '/js/history.js',
-  '/js/image-transform.js',
-  '/js/keyboard.js',
-  '/js/layers.js',
-  '/js/main.js',
-  '/js/pwa-install.js',
-  '/js/sections.js',
-  '/js/selection.js',
-  '/js/selfcheck.js',
-  '/js/slidestudio.js',
-  '/js/state.js',
-  '/js/text-editor2.js',
-  '/js/text2-transform.js',
-  '/js/ui-helpers.js',
-  '/js/zoom.js'
+  './',
+  'index.html',
+  'style.css',
+  'manifest.json',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-1024.png',
+  'sw.js',
+  'js/autosave.js',
+  'js/background-color.js',
+  'js/color-utils.js',
+  'js/designer.js',
+  'js/export.js',
+  'js/guidance.js',
+  'js/history.js',
+  'js/image-transform.js',
+  'js/keyboard.js',
+  'js/layers.js',
+  'js/main.js',
+  'js/pwa-install.js',
+  'js/sections.js',
+  'js/selection.js',
+  'js/selfcheck.js',
+  'js/slidestudio.js',
+  'js/state.js',
+  'js/text-editor2.js',
+  'js/text2-transform.js',
+  'js/ui-helpers.js',
+  'js/zoom.js'
 ];
 
 // Install
@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
           }
           // If it's a page request, return the cached homepage
           if (event.request.destination === 'document') {
-            return caches.match('/');
+            return caches.match('./');
           }
         });
       })
