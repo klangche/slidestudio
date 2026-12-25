@@ -87,6 +87,7 @@ export function saveState() {
                 layerCopy.text2BaseW = parseFloat(layer.element.dataset.text2BaseW) || undefined;
                 layerCopy.text2BaseH = parseFloat(layer.element.dataset.text2BaseH) || undefined;
                 layerCopy.text2Font = layer.element.dataset.text2Font || '';
+                layerCopy.text2Locked = layer.element.dataset.text2Locked === '1';
             }
             layerCopy.size = {
                 width: layer.element.offsetWidth || layer.size?.width || 100,
@@ -125,11 +126,17 @@ export function saveState() {
 
         historyState.redoStack = [];
         updateUndoRedoButtons();
+        notifyChange();
     }
 }
 
 // Expose saveState globally so other modules can call it
 window.saveState = saveState;
+
+// Autosave listens for this.
+function notifyChange() {
+    document.dispatchEvent(new CustomEvent('ss-changed'));
+}
 
 export function undo() {
     if (historyState.undoStack.length < 2) return;
@@ -139,6 +146,7 @@ export function undo() {
     const previousState = historyState.undoStack[historyState.undoStack.length - 1];
     restoreState(previousState);
     updateUndoRedoButtons();
+    notifyChange();
 }
 
 export function redo() {
@@ -148,6 +156,7 @@ export function redo() {
     historyState.undoStack.push(nextState);
     restoreState(nextState);
     updateUndoRedoButtons();
+    notifyChange();
 }
 
 export function updateUndoRedoButtons() {
@@ -474,6 +483,7 @@ function restoreTextLayer(layerData) {
     const textElement = document.createElement('div');
     textElement.className = isText2 ? 'ss-text-element ss-text-box ss-text2-element' : 'ss-text-element';
     textElement.id = layerData.id;
+    if (layerData.text2Locked) textElement.dataset.text2Locked = '1';
     if (!isText2) textElement.contentEditable = true;
 
     textElement.style.position = 'absolute';

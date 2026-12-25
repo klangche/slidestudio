@@ -8,6 +8,7 @@ import './history.js';
 import './layers.js';
 import './keyboard.js';
 import './export.js';
+import './autosave.js';
 import './designer.js';
 import './background-color.js';
 import './slidestudio.js';

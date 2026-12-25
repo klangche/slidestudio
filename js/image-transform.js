@@ -2173,8 +2173,9 @@ import { snapBox, snapReset } from './guidance.js';
     }
 
     // Backups: the images with each bitmap as a PNG data URL.
+    const urls = new WeakMap(); // a bitmap never changes, encode it once
+
     function exportImages() {
-        const urls = new Map(); // duplicates share a bitmap, encode it once
         return state.images.map(img => {
             if (!urls.has(img.bitmap)) {
                 const c = document.createElement('canvas');

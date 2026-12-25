@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slidestudio-v2.9';
+const CACHE_NAME = 'slidestudio-v3.0';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -9,6 +9,7 @@ const urlsToCache = [
   '/icons/icon-512.png',
   '/icons/icon-1024.png',
   '/sw.js',
+  '/js/autosave.js',
   '/js/background-color.js',
   '/js/color-utils.js',
   '/js/designer.js',
