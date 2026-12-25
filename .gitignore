@@ -145,3 +145,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Made by desktop/prepare.mjs and electron-builder.
+desktop/app/
+desktop/build/
+desktop/dist/

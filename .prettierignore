@@ -18,3 +18,8 @@ CLAUDE.md
 GEMINI.md
 design/
 scripts/
+
+# Made by desktop/prepare.mjs and electron-builder.
+desktop/app/
+desktop/build/
+desktop/dist/

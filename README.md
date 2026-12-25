@@ -31,10 +31,22 @@ Nothing to build or install. Clone the repository and serve it over HTTP (see
 To install it as an app, open it in the browser and use the browser's install
 option.
 
+## Desktop app
+
+SlideStudio also runs as an installed app on macOS (universal) and Windows
+(64-bit). The app files and the Google Fonts are inside the installer, so it
+works offline. BlowBrush, Graffonti, Trashhand, Urban Jungle and Streetwear are
+not included. Installers are unsigned; see
+[desktop/READ_ME_FIRST.txt](desktop/READ_ME_FIRST.txt).
+
+The code is in `desktop/`. To run it from a clone: `npm install` and then
+`npm start`, both inside `desktop/`. To release, run the "Desktop app" workflow
+on `main` from the Actions tab and type the version.
+
 ## Platforms
 
-Modern desktop browsers. Installable as a PWA. Web fonts load from Google Fonts
-and cdnfonts.
+Modern desktop browsers, installable as a PWA, and the desktop app for macOS and
+Windows. Web fonts load from Google Fonts and cdnfonts.
 
 ---
 
