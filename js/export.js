@@ -3,7 +3,7 @@
 // + text boxes in z-order) and then splits that snapshot into the full-size image
 // and the SoMe formats defined by the guides (9:16 Stories, 4:5 Post, 1:1 Square).
 import { canvasState, layerState, historyState } from './state.js';
-import { restoreState } from './history.js';
+import { restoreState, saveState } from './history.js';
 
 function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
@@ -678,11 +678,14 @@ export async function exportCanvasZip(filename) {
     return { sections: sections, files: files.length, filename: filename };
 }
 
-// Backup: download JSON of current state (includes image src data URLs when available)
+// Backup: download JSON of current state, uploaded images included. Format 1.1
+// added `images`; a file without it (1.0) still loads and leaves images alone.
 export function downloadBackup(filename) {
     filename = filename || 'slide_backup_' + Date.now() + '.json';
     const exportState = {
+        version: '1.1',
         canvasState: canvasState,
+        images: window.SSImageTransform?.exportImages?.() ?? [],
         layers: layerState.layers.map(function (l) {
             const copy = Object.assign({}, l);
             // include element-specific state and image data if available
@@ -758,10 +761,12 @@ export function loadTemplateByName(name) {
 export function loadBackupFromFile(file) {
     return new Promise(function (resolve, reject) {
         const reader = new FileReader();
-        reader.onload = function (ev) {
+        reader.onload = async function (ev) {
             try {
-                const json = JSON.parse(ev.target.result);
-                restoreState(json);
+                const { images, ...json } = JSON.parse(ev.target.result);
+                const decoded = images && (await window.SSImageTransform.decodeImages(images));
+                restoreState({ ...json, images: decoded });
+                saveState(); // so loading can be undone
                 resolve();
             } catch (err) {
                 reject(err);
