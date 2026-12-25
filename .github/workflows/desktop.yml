@@ -12,6 +12,10 @@ on:
       - 'style.css'
       - 'js/**'
       - 'icons/**'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
     inputs:
       version:
@@ -45,9 +49,17 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         working-directory: desktop
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must look like 1.0.0, without a leading v."
+            exit 1
+          fi
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
       - name: Build installer
         working-directory: desktop
+        env:
+          # Sign pull request builds the same way as releases (ad hoc, no secrets).
+          CSC_FOR_PULL_REQUEST: true
         run: npm run dist
       - name: Test the packaged app offline
         run: |
