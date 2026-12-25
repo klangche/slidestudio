@@ -46,7 +46,8 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames => {
       return Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
+          // Other sites on the same origin (github.io) keep their caches.
+          if (cacheName.startsWith('slidestudio-') && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
@@ -65,7 +66,8 @@ self.addEventListener('fetch', event => {
 
   // Network-first: always try the latest files from the server, fall back to cache when offline
   event.respondWith(
-    fetch(event.request)
+    // Revalidate, so a new release is not mixed with files the browser still holds.
+    fetch(event.request, { cache: 'no-cache' })
       .then(networkResponse => {
         // Don't cache non-successful responses
         if (!networkResponse || networkResponse.status !== 200) {
