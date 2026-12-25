@@ -688,10 +688,10 @@ function currentSnapshot() {
 
 // Backup: download JSON of current state, uploaded images included. Format 1.1
 // added `images`; a file without it (1.0) still loads and leaves images alone.
-export function buildProject() {
+export function buildProject(snapshot = currentSnapshot()) {
     return {
         version: '1.1',
-        ...currentSnapshot(),
+        ...snapshot,
         images: window.SSImageTransform?.exportImages?.() ?? []
     };
 }

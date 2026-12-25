@@ -10,26 +10,26 @@ const DELAY = 800;
 
 let timer = null;
 let placeholder = ''; // what the name field shows before it is named
+let db = null; // opened once, so a save while the page closes starts at once
 let active = false; // off until the stored project is back, so it is not overwritten
+let warned = false;
 
-function store(mode, action) {
+function openStore() {
     return new Promise(function (resolve, reject) {
         const open = indexedDB.open(DB, 1);
         open.onupgradeneeded = () => open.result.createObjectStore(STORE);
         open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-            const db = open.result;
-            const tx = db.transaction(STORE, mode);
-            const request = action(tx.objectStore(STORE));
-            tx.oncomplete = () => {
-                db.close();
-                resolve(request.result);
-            };
-            tx.onabort = () => {
-                db.close();
-                reject(tx.error);
-            };
-        };
+        open.onsuccess = () => resolve(open.result);
+    });
+}
+
+function store(mode, action) {
+    return new Promise(function (resolve, reject) {
+        const tx = db.transaction(STORE, mode);
+        const request = action(tx.objectStore(STORE));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+        tx.commit?.();
     });
 }
 
@@ -38,8 +38,19 @@ function save() {
     timer = null;
     const text = document.getElementById('ss-projectName')?.textContent ?? '';
     const name = text === placeholder ? '' : text;
-    const project = { ...buildProject(), name };
-    return store('readwrite', s => s.put(project, 'current')).catch(err => console.error('Autosave failed', err));
+    // The newest history step, not a new one: a hovered color must not be kept.
+    const { images, ...snapshot } = historyState.undoStack[historyState.undoStack.length - 1];
+    const failed = err => {
+        console.error('Autosave failed', err);
+        if (!warned) alert('Autosave failed, use Backup to keep your work: ' + err?.message);
+        warned = true;
+    };
+    try {
+        const project = { ...buildProject(snapshot), name };
+        store('readwrite', s => s.put(project, 'current')).then(() => (warned = false), failed);
+    } catch (err) {
+        failed(err);
+    }
 }
 
 function schedule() {
@@ -48,23 +59,24 @@ function schedule() {
     timer = setTimeout(save, DELAY);
 }
 
+// Write what is still waiting when the page is closed, reloaded or hidden.
+function flush() {
+    if (active && timer) save();
+}
+
 // Forget the stored project and stop saving (Restore Defaults).
-window.clearAutosave = function () {
+window.clearAutosave = async function () {
     active = false;
     clearTimeout(timer);
-    return store('readwrite', s => s.delete('current'));
+    timer = null;
+    db ??= await openStore();
+    await store('readwrite', s => s.delete('current'));
 };
 
 async function restore() {
     const project = await store('readonly', s => s.get('current'));
     if (!project) return;
-    try {
-        await loadProject(project);
-    } catch (err) {
-        // Keep the copy that failed, the next change would overwrite it.
-        await store('readwrite', s => s.put(project, 'broken'));
-        throw err;
-    }
+    await loadProject(project);
     const nameElement = document.getElementById('ss-projectName');
     if (nameElement && project.name) {
         nameElement.textContent = project.name;
@@ -78,17 +90,26 @@ async function restore() {
 
 document.addEventListener('DOMContentLoaded', async function () {
     placeholder = document.getElementById('ss-projectName')?.textContent ?? '';
+    document.body.inert = true; // edits made now would be replaced
     try {
+        db = await openStore();
         await restore();
+        active = true;
     } catch (err) {
+        // Stay off, so the stored project is not overwritten.
         console.error('Could not restore the autosaved project', err);
-        alert('Could not restore your last project: ' + err.message);
+        alert(
+            'Could not restore your last project, so autosave is off and the stored copy is kept. ' +
+                'Reload to try again, or use Restore Defaults to discard it. ' +
+                err?.message
+        );
+    } finally {
+        document.body.inert = false;
     }
-    active = true;
     document.addEventListener('ss-changed', schedule);
     document.getElementById('ss-projectName')?.addEventListener('input', schedule);
-    // Closing or switching away: write what is still waiting.
+    window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden' && timer) save();
+        if (document.visibilityState === 'hidden') flush();
     });
 });

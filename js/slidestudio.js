@@ -232,7 +232,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 sessionStorage.clear();
             } catch (e) {}
             // Reload once the autosaved project is gone
-            window.clearAutosave().finally(() => window.location.reload());
+            window
+                .clearAutosave()
+                .catch(err => alert('Could not remove the saved project: ' + err?.message))
+                .finally(() => window.location.reload());
         } catch (e) {
             console.error('Failed to restore defaults', e);
             alert('Failed to restore defaults. Check console for details.');
