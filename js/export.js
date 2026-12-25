@@ -678,31 +678,22 @@ export async function exportCanvasZip(filename) {
     return { sections: sections, files: files.length, filename: filename };
 }
 
+// The current project in the same shape undo history uses, which is what
+// restoreState() reads: text rotation, size and per-line styles included.
+function currentSnapshot() {
+    saveState(); // adds nothing when the top of the stack is already current
+    const { images, ...snapshot } = historyState.undoStack[historyState.undoStack.length - 1];
+    return snapshot;
+}
+
 // Backup: download JSON of current state, uploaded images included. Format 1.1
 // added `images`; a file without it (1.0) still loads and leaves images alone.
 export function downloadBackup(filename) {
     filename = filename || 'slide_backup_' + Date.now() + '.json';
     const exportState = {
         version: '1.1',
-        canvasState: canvasState,
+        ...currentSnapshot(),
         images: window.SSImageTransform?.exportImages?.() ?? [],
-        layers: layerState.layers.map(function (l) {
-            const copy = Object.assign({}, l);
-            // include element-specific state and image data if available
-            copy.elementState = {
-                left: l.element ? parseInt(l.element.style.left) || 0 : (l.position && l.position.left) || 0,
-                top: l.element ? parseInt(l.element.style.top) || 0 : (l.position && l.position.top) || 0,
-                width: l.element
-                    ? l.element.offsetWidth || parseInt(l.element.style.width) || 0
-                    : (l.size && l.size.width) || 0,
-                height: l.element
-                    ? l.element.offsetHeight || parseInt(l.element.style.height) || 0
-                    : (l.size && l.size.height) || 0,
-                display: l.element ? l.element.style.display || '' : ''
-            };
-            if (l.imageElement && l.imageElement.src) copy.imageData = l.imageElement.src;
-            return copy;
-        }),
         // Image bitmaps cannot be written to JSON, so history goes without them.
         history: {
             undoStack: (historyState.undoStack || []).map(({ images, ...rest }) => rest),
@@ -722,26 +713,7 @@ export function saveTemplate(name) {
         return;
     }
     const templates = JSON.parse(localStorage.getItem('ss_templates') || '[]');
-    const exportState = {
-        canvasState: canvasState,
-        layers: layerState.layers.map(function (l) {
-            const copy = Object.assign({}, l);
-            if (l.imageElement && l.imageElement.src) copy.imageData = l.imageElement.src;
-            // persist element style/visibility
-            copy.elementState = {
-                left: l.element ? parseInt(l.element.style.left) || 0 : (l.position && l.position.left) || 0,
-                top: l.element ? parseInt(l.element.style.top) || 0 : (l.position && l.position.top) || 0,
-                width: l.element
-                    ? l.element.offsetWidth || parseInt(l.element.style.width) || 0
-                    : (l.size && l.size.width) || 0,
-                height: l.element
-                    ? l.element.offsetHeight || parseInt(l.element.style.height) || 0
-                    : (l.size && l.size.height) || 0,
-                display: l.element ? l.element.style.display || '' : ''
-            };
-            return copy;
-        })
-    };
+    const exportState = currentSnapshot();
     templates.push({ name: name, state: exportState, created: Date.now() });
     localStorage.setItem('ss_templates', JSON.stringify(templates));
 }
