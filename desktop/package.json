@@ -1,0 +1,55 @@
+{
+  "name": "slidestudio",
+  "productName": "SlideStudio",
+  "version": "1.0.0",
+  "description": "Desktop app for SlideStudio",
+  "author": "klangche",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "node prepare.mjs && electron .",
+    "dist": "node prepare.mjs && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.klangche.slidestudio",
+    "productName": "SlideStudio",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "artifactName": "slidestudio-${version}-macos.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "msi",
+          "arch": "x64"
+        }
+      ],
+      "artifactName": "slidestudio-${version}-windows.${ext}"
+    },
+    "msi": {
+      "oneClick": true
+    }
+  }
+}
