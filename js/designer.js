@@ -28,16 +28,7 @@ import {
 } from './selection.js';
 import { toggleGuidance, createEnhancedGuidanceOverlay } from './guidance.js';
 import { initializeKeyboardMovement } from './keyboard.js';
-import {
-    exportCanvasZip,
-    downloadBackup,
-    saveTemplate,
-    listTemplates,
-    loadTemplateByName,
-    loadBackupFromFile,
-    openLoadBackupDialog,
-    openLoadTemplateDialog
-} from './export.js';
+import { exportCanvasZip, downloadBackup, saveTemplate, loadBackupFromFile, openLoadBackupDialog } from './export.js';
 import { initializeBackgroundColorPicker } from './background-color.js';
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -341,8 +332,5 @@ window.Designer = {
 window.Designer.exportCanvasZip = exportCanvasZip;
 window.Designer.downloadBackup = downloadBackup;
 window.Designer.saveTemplate = saveTemplate;
-window.Designer.listTemplates = listTemplates;
-window.Designer.loadTemplateByName = loadTemplateByName;
 window.Designer.loadBackupFromFile = loadBackupFromFile;
 window.Designer.openLoadBackupDialog = openLoadBackupDialog;
-window.Designer.openLoadTemplateDialog = openLoadTemplateDialog;

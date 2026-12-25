@@ -99,11 +99,11 @@ const json = JSON.parse(readFileSync(file, 'utf8'));
 if (json.images?.length !== 2 || !json.images.every(i => String(i.bitmap).startsWith('data:image/png')))
     errors.push('backup does not hold 2 images as data URLs');
 
-const template = await page.evaluate(() => {
-    window.Designer.saveTemplate('t');
-    return localStorage.getItem('ss_templates');
-});
-if (template.includes('data:image') || template.includes('"images"')) errors.push('template holds images');
+// Save Template downloads a project file without the images.
+const [templateFile] = await Promise.all([page.waitForEvent('download'), page.click('#ss-saveTemplateBtn')]);
+const template = JSON.parse(readFileSync(await templateFile.path(), 'utf8'));
+if (!templateFile.suggestedFilename().endsWith('_template.json') || !template.layers || template.images)
+    errors.push('Save Template wrote ' + templateFile.suggestedFilename() + ' ' + Object.keys(template));
 
 // Start empty: autosave would otherwise bring the work back.
 await page.evaluate(() => window.clearAutosave());
