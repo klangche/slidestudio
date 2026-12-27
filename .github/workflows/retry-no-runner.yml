@@ -1,15 +1,22 @@
-# Controlroom: re-runs a CI run when a job never got a runner (no step ran),
-# up to 3 attempts. A job where a step ran and failed is a real failure and
-# is never re-run. Workflows to watch: .controlroom/ci.json
-# {"retry_workflows": ["CI", "Branch screenshots"]} (default both).
+# Controlroom: re-runs a failed run when the failure came from GitHub, not from
+# the code. Two kinds, never both for a run with a real failure:
+#  - no runner: no step of the failed job ran. Up to 3 attempts.
+#  - runner signal: GitHub's own annotation on the job says the runner was
+#    lost or shut down, or "Set up job" failed (action download, network).
+#    Once only. Log text is never searched: a test can print anything.
+# If any failed job is a real failure, the run is not re-run.
+# Workflows to watch: .controlroom/ci.json {"retry_workflows": [...]}, matched
+# case-insensitively. GitHub documents no wildcard for `workflows`, so install
+# and update regenerate the trigger line below from ci.json. Do not edit it.
 # Note: workflow_run only works from the default branch.
 name: retry-no-runner
 on:
   workflow_run:
-    workflows: ["*"]
+    workflows: ["ci", "CI", "Branch screenshots"]
     types: [completed]
 permissions:
   actions: write
+  checks: read
   contents: read
 jobs:
   retry:
@@ -25,14 +32,31 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
           NAME: ${{ github.event.workflow_run.name }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          watch='["CI","Branch screenshots"]'
-          [ ! -f .controlroom/ci.json ] || watch=$(jq -c '.retry_workflows // ["CI","Branch screenshots"]' .controlroom/ci.json)
-          printf '%s' "$watch" | jq -e --arg n "$NAME" 'index($n)' >/dev/null || { echo "Not a watched workflow: $NAME"; exit 0; }
-          # Failed jobs; a step "ran" if its conclusion is success, failure or cancelled.
+          watch='["ci","Branch screenshots"]'
+          [ ! -f .controlroom/ci.json ] || watch=$(jq -c '.retry_workflows // ["ci","Branch screenshots"]' .controlroom/ci.json)
+          printf '%s' "$watch" | jq -e --arg n "$NAME" 'any(.[]; ascii_downcase == ($n | ascii_downcase))' >/dev/null || { echo "Not a watched workflow: $NAME"; exit 0; }
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.conclusion == "failure")]')
           [ "$(printf '%s' "$jobs" | jq length)" -gt 0 ] || { echo "No failed job"; exit 0; }
-          if printf '%s' "$jobs" | jq -e 'any(.[]; any(.steps[]?; .conclusion == "success" or .conclusion == "failure" or .conclusion == "cancelled"))' >/dev/null; then
-            echo "A step ran and failed: real failure, not re-running"; exit 0
-          fi
+          # Per failed job: "none" = no step ran, "setup" = only Set up job failed,
+          # "real" = a later step failed.
+          kinds=$(printf '%s' "$jobs" | jq -r '.[] | [.id, (
+            if any(.steps[]?; .conclusion == "success" or .conclusion == "failure" or .conclusion == "cancelled") | not then "none"
+            elif ([.steps[] | select(.conclusion == "failure") | .name] | all(. == "Set up job")) then "setup"
+            else "real" end)] | @tsv')
+          sig='lost communication with the server|received a shutdown signal|Received request to deprovision|Error Type: Disconnect'
+          retry=none
+          while IFS=$'\t' read -r id kind; do
+            case "$kind" in
+              none) ;;
+              setup) [ "$retry" = none ] && retry=signal ;;
+              real)
+                # A runner annotation can mark a killed job; "Process completed
+                # with exit code" or anything else stays a real failure.
+                if gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message' | grep -Eq "$sig"; then retry=signal
+                else echo "Job $id: real failure, not re-running"; exit 0; fi ;;
+            esac
+          done <<< "$kinds"
+          if [ "$retry" = signal ] && [ "$ATTEMPT" -gt 1 ]; then echo "Runner signal again: already re-run once, stopping"; exit 0; fi
           gh api -X POST "repos/$GH_REPO/actions/runs/$RUN/rerun-failed-jobs"
