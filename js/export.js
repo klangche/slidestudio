@@ -440,6 +440,91 @@ function renderTextBox2(ctx, layer) {
     ctx.restore();
 }
 
+// Draws the text under root where the browser put it: same line breaks, spacing
+// and baselines as on screen. originX/originY is where root's border box goes.
+// Transforms must be off (see withoutTransforms) so the rects are unscaled.
+function drawDomText(ctx, root, originX, originY) {
+    const box = root.getBoundingClientRect();
+    const graphemes = new Intl.Segmenter();
+    const range = document.createRange();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (parent.closest('.ss-resize-handles')) continue;
+        const cs = window.getComputedStyle(parent);
+        // Underline and strike-through are not inherited, so collect them upwards.
+        let decoration = '';
+        for (let el = parent; el; el = el === root ? null : el.parentElement) {
+            decoration += window.getComputedStyle(el).textDecorationLine;
+        }
+
+        // One piece per word and line; spaces are their own pieces.
+        const pieces = [];
+        let piece = null;
+        for (const { segment, index } of graphemes.segment(node.data)) {
+            range.setStart(node, index);
+            range.setEnd(node, index + segment.length);
+            const rect = [...range.getClientRects()].filter(r => r.width > 0).pop();
+            if (!rect) {
+                piece = null;
+                continue;
+            }
+            const space = /^\s+$/.test(segment);
+            if (piece && !space && !piece.space && Math.abs(rect.top - piece.top) < 1) {
+                piece.text += segment;
+                piece.left = Math.min(piece.left, rect.left);
+                piece.right = Math.max(piece.right, rect.right);
+            } else {
+                piece = { text: segment, space, left: rect.left, right: rect.right, top: rect.top };
+                pieces.push(piece);
+            }
+        }
+
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+        ctx.fillStyle = cs.color;
+        ctx.strokeStyle = cs.color;
+        const size = parseFloat(cs.fontSize);
+        ctx.lineWidth = Math.max(1, size / 16);
+        const ascent = ctx.measureText('x').fontBoundingBoxAscent;
+        for (const p of pieces) {
+            const x = originX + p.left - box.left;
+            const y = originY + p.top - box.top + ascent;
+            let text = p.text;
+            if (cs.textTransform === 'uppercase') text = text.toUpperCase();
+            else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
+            else if (cs.textTransform === 'capitalize') text = text.charAt(0).toUpperCase() + text.slice(1);
+            if (!p.space) ctx.fillText(text, x, y);
+            const lines = [];
+            if (decoration.includes('underline')) lines.push(y + 2);
+            if (decoration.includes('line-through')) lines.push(y - size * 0.3);
+            for (const lineY of lines) {
+                ctx.beginPath();
+                ctx.moveTo(x, lineY);
+                ctx.lineTo(x + p.right - p.left, lineY);
+                ctx.stroke();
+            }
+        }
+    }
+    ctx.letterSpacing = '0px';
+}
+
+// Runs measure() with every transform on el and its ancestors switched off, then
+// puts them back. Nothing is repainted in between.
+function withoutTransforms(el, measure) {
+    const off = [];
+    for (let node = el; node; node = node.parentElement) {
+        if (window.getComputedStyle(node).transform === 'none') continue;
+        off.push([node, node.style.getPropertyValue('transform'), node.style.getPropertyPriority('transform')]);
+        node.style.setProperty('transform', 'none', 'important');
+    }
+    try {
+        return measure();
+    } finally {
+        for (const [node, value, priority] of off) node.style.setProperty('transform', value, priority);
+    }
+}
+
 function renderTextBox(ctx, layer) {
     const el = layer.element;
     if (!el || el.style.display === 'none') return;
@@ -447,38 +532,11 @@ function renderTextBox(ctx, layer) {
         renderTextBox2(ctx, layer);
         return;
     }
-    const contentEl =
-        el.querySelector && el.querySelector('.ss-text-content') ? el.querySelector('.ss-text-content') : el;
-    const cs = window.getComputedStyle(contentEl);
-    const fontSize = parseFloat(cs.fontSize) || 24;
-
-    const style = {
-        fontFamily: cs.fontFamily || 'Arial, sans-serif',
-        fontSize: fontSize,
-        fontWeight: cs.fontWeight || 'normal',
-        fontStyle: cs.fontStyle || 'normal',
-        textDecoration: cs.textDecoration || 'none',
-        color: cs.color || '#000000',
-        letterSpacing: parseFloat(cs.letterSpacing) || 0,
-        textTransform: cs.textTransform || 'none'
-    };
-    const align = cs.textAlign || 'left';
-    const lineHeight = parseFloat(cs.lineHeight) || Math.round(fontSize * 1.2);
-
-    if (!contentEl.textContent || !contentEl.textContent.trim()) return;
-
-    const boxWidth = el.offsetWidth || (layer.size && layer.size.width) || 0;
-    const boxHeight = el.offsetHeight || (layer.size && layer.size.height) || lineHeight;
-    if (boxWidth <= 0) return;
+    const boxWidth = el.offsetWidth;
+    const boxHeight = el.offsetHeight;
 
     let relLeft = parseInt(el.style.left) || (layer.position && layer.position.left) || 0;
     let relTop = parseInt(el.style.top) || (layer.position && layer.position.top) || 0;
-    const padLeft =
-        el === contentEl ? parseFloat(cs.paddingLeft) || 0 : parseFloat(window.getComputedStyle(el).paddingLeft) || 0;
-    const padTop =
-        el === contentEl ? parseFloat(cs.paddingTop) || 0 : parseFloat(window.getComputedStyle(el).paddingTop) || 0;
-    relLeft += padLeft;
-    relTop += padTop;
     let groupRotate = 0;
     if (layer.parentGroup) {
         const groupLayer = layerState.layers.find(function (l) {
@@ -491,36 +549,17 @@ function renderTextBox(ctx, layer) {
         }
     }
     const ownRotate = parseRotateRad(el.style.transform || '');
-
-    const runs = collectRuns(contentEl, style);
-    const logicalLines = splitRunsByLine(runs);
     const centerX = relLeft + boxWidth / 2;
     const centerY = relTop + boxHeight / 2;
 
     ctx.save();
-    if (groupRotate) {
+    for (const angle of [groupRotate, ownRotate]) {
+        if (!angle) continue;
         ctx.translate(centerX, centerY);
-        ctx.rotate(groupRotate);
+        ctx.rotate(angle);
         ctx.translate(-centerX, -centerY);
     }
-
-    let y = relTop + Math.round(fontSize * 0.8);
-    for (let li = 0; li < logicalLines.length; li++) {
-        const visualLines = wrapRuns(logicalLines[li], boxWidth, ctx);
-        for (let vi = 0; vi < visualLines.length; vi++) {
-            const lastLine = li === logicalLines.length - 1 && vi === visualLines.length - 1;
-            ctx.save();
-            if (ownRotate) {
-                ctx.translate(centerX, centerY);
-                ctx.rotate(ownRotate);
-                ctx.translate(-centerX, -centerY);
-            }
-            const effectiveAlign = lastLine && align === 'justify' ? 'left' : align;
-            drawWrappedLine(ctx, visualLines[vi], relLeft, boxWidth, effectiveAlign, y);
-            ctx.restore();
-            y += lineHeight;
-        }
-    }
+    withoutTransforms(el, () => drawDomText(ctx, el, relLeft, relTop));
     ctx.restore();
 }
 
