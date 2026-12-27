@@ -87,7 +87,7 @@ function renderFullCanvasSync() {
     return canvas;
 }
 
-async function renderFullCanvas() {
+export async function renderFullCanvas() {
     let restore = null;
     if (window.SSImageTransform && typeof window.SSImageTransform.prepareSnapshot === 'function') {
         restore = window.SSImageTransform.prepareSnapshot();
