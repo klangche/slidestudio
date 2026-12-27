@@ -210,7 +210,9 @@ function drawDomText(ctx, root, originX, originY) {
             decoration += window.getComputedStyle(el).textDecorationLine;
         }
 
-        // One piece per word and line; spaces are their own pieces.
+        // One piece per word and line; spaces are their own pieces. A canvas without
+        // letterSpacing (Safari before 18.4) needs every letter placed on its own.
+        const perLetter = cs.letterSpacing !== 'normal' && !('letterSpacing' in ctx);
         const pieces = [];
         let piece = null;
         for (const { segment, index } of graphemes.segment(node.data)) {
@@ -222,7 +224,7 @@ function drawDomText(ctx, root, originX, originY) {
                 continue;
             }
             const space = /^\s+$/.test(segment);
-            if (piece && !space && !piece.space && Math.abs(rect.top - piece.top) < 1) {
+            if (piece && !perLetter && !space && !piece.space && Math.abs(rect.top - piece.top) < 1) {
                 piece.text += segment;
                 piece.left = Math.min(piece.left, rect.left);
                 piece.right = Math.max(piece.right, rect.right);
