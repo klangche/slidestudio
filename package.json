@@ -12,7 +12,8 @@
     "undo-images": "node tests/undo-images.mjs",
     "backup-images": "node tests/backup-images.mjs",
     "autosave": "node tests/autosave.mjs",
-    "subpath": "node tests/subpath.mjs"
+    "subpath": "node tests/subpath.mjs",
+    "grayscale": "node tests/grayscale.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

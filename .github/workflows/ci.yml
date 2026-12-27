@@ -63,6 +63,7 @@ jobs:
           npm run backup-images
           npm run autosave
           npm run subpath
+          npm run grayscale
 
   lint:
     name: Prettier (all files) and ESLint (changed files)
