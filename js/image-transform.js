@@ -497,6 +497,29 @@ import { snapBox, snapReset } from './guidance.js';
     // RENDERING
     // ============================================================================
 
+    // Safari ignores ctx.filter, so grayscale is made from the pixels, once per bitmap.
+    const grayCopies = new WeakMap();
+    function paintSource(img) {
+        if (!img.grayscale) return img.bitmap;
+        let gray = grayCopies.get(img.bitmap);
+        if (!gray) {
+            gray = document.createElement('canvas');
+            gray.width = img.bitmap.width;
+            gray.height = img.bitmap.height;
+            const ctx = gray.getContext('2d');
+            ctx.drawImage(img.bitmap, 0, 0);
+            const data = ctx.getImageData(0, 0, gray.width, gray.height);
+            const px = data.data;
+            // Same weights as the CSS grayscale() filter.
+            for (let i = 0; i < px.length; i += 4) {
+                px[i] = px[i + 1] = px[i + 2] = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+            }
+            ctx.putImageData(data, 0, 0);
+            grayCopies.set(img.bitmap, gray);
+        }
+        return gray;
+    }
+
     function draw() {
         let c = ensureCanvas();
         if (!c) {
@@ -549,13 +572,9 @@ import { snapBox, snapReset } from './guidance.js';
                     ctx.scale(ps, ps);
                 }
 
-                if (img.grayscale) {
-                    ctx.filter = 'grayscale(100%)';
-                }
                 // Draw the visible (cropped) region of the bitmap at its source
                 // coordinates; the photo transform maps it into the frame.
-                ctx.drawImage(img.bitmap, vr.x, vr.y, vr.width, vr.height, vr.x, vr.y, vr.width, vr.height);
-                ctx.filter = 'none';
+                ctx.drawImage(paintSource(img), vr.x, vr.y, vr.width, vr.height, vr.x, vr.y, vr.width, vr.height);
                 ctx.restore();
             } else {
                 // Clip to the photo area (the visible crop) and draw the bitmap.
@@ -570,20 +589,16 @@ import { snapBox, snapReset } from './guidance.js';
                     ctx.shadowOffsetX = 0;
                     ctx.shadowOffsetY = 8;
                 }
-                if (img.grayscale) {
-                    ctx.filter = 'grayscale(100%)';
-                }
 
                 // Draw only the visible (cropped) region of the bitmap. Flips
                 // are applied once to the bitmap itself (see flipHorizontal/
                 // flipVertical), so the crop window lives in the already-flipped
                 // source space and always hides from the edge the user drags.
-                ctx.drawImage(img.bitmap, vr.x, vr.y, vr.width, vr.height, vr.x, vr.y, vr.width, vr.height);
+                ctx.drawImage(paintSource(img), vr.x, vr.y, vr.width, vr.height, vr.x, vr.y, vr.width, vr.height);
 
                 // Reset effects
                 ctx.shadowColor = 'transparent';
                 ctx.shadowBlur = 0;
-                ctx.filter = 'none';
                 ctx.restore();
             }
 
