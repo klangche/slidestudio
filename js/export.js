@@ -360,56 +360,12 @@ function renderTextBox2(ctx, layer) {
     const contentH = parseFloat(contentEl.style.height) || boxHeight;
     if (contentW <= 0 || contentH <= 0) return;
 
-    // Render the unscaled content to an offscreen canvas (identity transform, so
-    // measurement and wrapping stay consistent), then draw it scaled to the box
-    // while clipped. This mirrors the on-canvas scale-to-fill / crop behavior.
+    // Draw the unscaled content to an offscreen canvas, then draw that scaled to
+    // the box while clipped, like the on-canvas scale-to-fill / crop.
     const off = document.createElement('canvas');
     off.width = Math.max(1, Math.round(contentW));
     off.height = Math.max(1, Math.round(contentH));
-    const octx = off.getContext('2d');
-
-    let cursor = 0;
-    for (let li = 0; li < lineEls.length; li++) {
-        const lineEl = lineEls[li];
-        const cs = window.getComputedStyle(lineEl);
-        const style = {
-            fontFamily: cs.fontFamily || 'Arial, sans-serif',
-            fontSize: parseFloat(cs.fontSize) || 24,
-            fontWeight: cs.fontWeight || 'normal',
-            fontStyle: cs.fontStyle || 'normal',
-            textDecoration: cs.textDecoration || 'none',
-            color: cs.color || '#000000',
-            letterSpacing: parseFloat(cs.letterSpacing) || 0,
-            textTransform: cs.textTransform || 'none'
-        };
-        const align = cs.textAlign || 'left';
-        const fontSize = style.fontSize;
-        // Computed line-height comes back as a pixel length (e.g. "76.8px" for
-        // a unitless 1.2), so convert it back to a unitless ratio here.
-        const computedLH = parseFloat(cs.lineHeight);
-        const lineHeight = computedLH > 0 ? computedLH / fontSize : 1.2;
-        if (!lineEl.textContent || !lineEl.textContent.trim()) {
-            cursor += lineHeight * fontSize;
-            continue;
-        }
-        const runs = collectRuns(lineEl, style);
-        // Poster rows must stay on a single line so every row is exactly as
-        // wide as the others (font-scaled or letter-spaced); wrapping would
-        // break the equal-width poster look.
-        const visualLines = el.dataset.text2Equal === '1' ? [runs] : wrapRuns(runs, contentW, octx);
-        if (!visualLines.length) {
-            cursor += lineHeight * fontSize;
-            continue;
-        }
-        let baseline = cursor + Math.round(fontSize * 0.8);
-        for (let vi = 0; vi < visualLines.length; vi++) {
-            const lastLine = vi === visualLines.length - 1;
-            const effAlign = lastLine && align === 'justify' ? 'left' : align;
-            drawWrappedLine(octx, visualLines[vi], 0, contentW, effAlign, baseline);
-            baseline += lineHeight * fontSize;
-        }
-        cursor += lineHeight * fontSize * visualLines.length;
-    }
+    withoutTransforms(contentEl, () => drawDomText(off.getContext('2d'), contentEl, 0, 0));
 
     // Visible (cropped) region in content/natural coordinates.
     const vr = parseTextBox2Crop(el, contentW, contentH);

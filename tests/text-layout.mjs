@@ -20,14 +20,17 @@ const cases = [
     ['underline', words, { textDecoration: 'underline' }],
     ['rich', 'Plain <b>bold words</b> <i>italic</i><div>second <span style="font-size:96px">big</span> line</div>', {}],
     ['Poppins', words, { fontFamily: 'Poppins' }],
-    ['Mogra', words, { fontFamily: 'Mogra' }]
+    ['Mogra', words, { fontFamily: 'Mogra' }],
+    ['rotated', words, { transform: 'rotate(10deg)' }]
 ];
 const posters = [
     ['left', ['The quick brown', 'fox jumps'], {}],
     ['centre', ['The quick', 'brown fox jumps over'], { textAlign: 'center' }],
     ['equal width', ['BIG', 'POSTER WORDS'], { equalWidth: true }],
     ['scaled', ['Scaled up', 'poster text'], { scale: 1.5 }],
-    ['Mogra', ['Mogra glyphs', 'hang low'], { fontFamily: 'Mogra' }]
+    ['Mogra', ['Mogra glyphs', 'hang low'], { fontFamily: 'Mogra' }],
+    ['cropped', ['Cropped poster', 'text box'], { scale: 1.2, crop: { x: 40, y: 0, w: 300, h: 120 } }],
+    ['rotated', ['Rotated', 'poster text'], { rotate: 10 }]
 ];
 
 const browser = await chromium.launch();
@@ -40,6 +43,7 @@ await page.addStyleTag({
     content: `#ss-designer-canvas { transform: none !important; background: #fff !important }
         #ss-designer-canvas > :not([data-test]) { visibility: hidden !important }`
 });
+await page.evaluate(() => document.head.lastElementChild.setAttribute('data-test', ''));
 
 // Ink per text line: rows that hold dark pixels, each with its leftmost and rightmost one.
 const bands = png =>
@@ -115,8 +119,12 @@ async function compare(kind, name, content, style) {
                 window.SSTextEditor2.renderContentToElement(
                     el,
                     { base, lines: content.map(text => ({ text })), equalWidth: !!style.equalWidth },
-                    style.scale ? { scale: style.scale } : undefined
+                    { scale: style.scale, crop: style.crop }
                 );
+                // The box transform text2-transform.js writes for a crop or a turn.
+                const crop = style.crop || { x: 0, y: 0 };
+                el.style.transformOrigin = '0 0';
+                el.style.transform = `translate(${crop.x * (style.scale || 1)}px, 0px) rotate(${style.rotate || 0}deg)`;
             }
             window.layerState.layers.push({
                 id: 'test',
@@ -144,7 +152,14 @@ async function compare(kind, name, content, style) {
     const exported = await bands(
         await page.evaluate(async a => {
             const { renderFullCanvas } = await import('./js/export.js');
+            // Export as users do, with the canvas zoomed out.
+            const canvas = document.getElementById('ss-designer-canvas');
+            const test = document.querySelector('style[data-test]');
+            test.disabled = true;
+            canvas.style.transform = 'scale(0.4)';
             const full = await renderFullCanvas();
+            if (canvas.style.transform !== 'scale(0.4)') throw new Error('export did not restore the zoom');
+            test.disabled = false;
             const c = document.createElement('canvas');
             c.width = a.width;
             c.height = a.height;
