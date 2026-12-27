@@ -1,5 +1,16 @@
 // Register Service Worker
 if ('serviceWorker' in navigator) {
+    // Fonts fetched before the service worker took over are fetched again, so it can keep them.
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        document.fonts.ready.then(() => {
+            performance
+                .getEntriesByType('resource')
+                .map(entry => entry.name)
+                .filter(name => /^https:\/\/fonts\.(googleapis|gstatic|cdnfonts)\.com\//.test(name))
+                .forEach(name => fetch(name).catch(() => {}));
+        });
+    });
+
     window.addEventListener('load', () => {
         navigator.serviceWorker
             .register('sw.js')

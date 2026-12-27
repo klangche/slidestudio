@@ -32,6 +32,24 @@ const urlsToCache = [
   'js/zoom.js'
 ];
 
+// Web fonts come from other hosts. Kept in their own cache once used, so they work offline.
+const FONT_CACHE = 'slidestudio-fonts-v1';
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'fonts.cdnfonts.com'];
+
+async function cachedFont(request) {
+  const cache = await caches.open(FONT_CACHE);
+  const cached = await cache.match(request.url, { ignoreVary: true });
+  if (cached) return cached;
+  try {
+    // By URL in CORS mode: an opaque copy could not answer the font loader later.
+    const response = await fetch(request.url, { mode: 'cors', credentials: 'omit' });
+    if (response.ok) await cache.put(request.url, response.clone());
+    return response;
+  } catch {
+    return fetch(request);
+  }
+}
+
 // Install
 self.addEventListener('install', event => {
   console.log('Service Worker installing...');
@@ -47,7 +65,7 @@ self.addEventListener('activate', event => {
       return Promise.all(
         cacheNames.map(cacheName => {
           // Other sites on the same origin (github.io) keep their caches.
-          if (cacheName.startsWith('slidestudio-') && cacheName !== CACHE_NAME) {
+          if (cacheName.startsWith('slidestudio-') && cacheName !== CACHE_NAME && cacheName !== FONT_CACHE) {
             return caches.delete(cacheName);
           }
         })
@@ -59,6 +77,11 @@ self.addEventListener('activate', event => {
 
 // Fetch
 self.addEventListener('fetch', event => {
+  if (event.request.method === 'GET' && FONT_HOSTS.includes(new URL(event.request.url).hostname)) {
+    event.respondWith(cachedFont(event.request));
+    return;
+  }
+
   // Skip non-GET requests and cross-origin requests
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
     return;
