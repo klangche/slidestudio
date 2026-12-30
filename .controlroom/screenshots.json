@@ -1,6 +1,10 @@
 {
-  "type": "web",
-  "start": "python3 -m http.server 8000",
-  "url": "http://localhost:8000",
-  "paths": ["/"]
+  "type": "app",
+  "targets": [
+    {
+      "name": "web-1440p",
+      "os": "ubuntu",
+      "run": "npm ci && npx playwright install --with-deps chromium && { python3 -m http.server 8000 >/dev/null 2>&1 & sleep 3; node tests/screenshot.mjs; }"
+    }
+  ]
 }
