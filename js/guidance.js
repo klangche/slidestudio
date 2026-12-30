@@ -156,7 +156,7 @@ const MOVABLE_GUIDES = {
     square: { line: 'linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)', labelLeft: 200 },
     portrait: { line: '#833AB4', labelLeft: 420 },
     tall: { line: '#1a9e55', labelLeft: 640 },
-    landscape: { line: '#0a66c2', labelLeft: 860 }
+    landscape: { line: '#0a66c2', labelLeft: 20 }
 };
 const GUIDE_STORAGE_KEY = 'slidestudio-guide-tops';
 const guideTops = loadGuideTops();
@@ -312,6 +312,8 @@ export function updateGuidanceTransparency() {
             const transparency = parseInt(transparencyValue.textContent);
             const opacity = transparency / 100;
             guidanceOverlay.style.opacity = opacity.toString();
+            // Labels take the pointer, so fully transparent guides must be hidden.
+            guidanceOverlay.style.visibility = opacity ? '' : 'hidden';
         }
     }
 }
