@@ -22,6 +22,8 @@ export const guidanceState = {
     guidelines: {
         square: { width: 1080, height: 1080, ratio: '1:1', name: 'Square' },
         portrait: { width: 1080, height: 1350, ratio: '4:5', name: 'Portrait' },
+        tall: { width: 1080, height: 1440, ratio: '3:4', name: 'Post' },
+        landscape: { width: 1080, height: 566, ratio: '1.91:1', name: 'Wide' },
         stories: { width: 1080, height: 1920, ratio: '9:16', name: 'Stories' }
     }
 };
