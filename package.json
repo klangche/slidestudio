@@ -14,7 +14,8 @@
     "autosave": "node tests/autosave.mjs",
     "subpath": "node tests/subpath.mjs",
     "grayscale": "node tests/grayscale.mjs",
-    "text-layout": "node tests/text-layout.mjs"
+    "text-layout": "node tests/text-layout.mjs",
+    "guides": "node tests/guides.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

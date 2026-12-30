@@ -1,9 +1,10 @@
 // Export, backup and template utilities.
 // Export renders the whole visible canvas once (background + image canvas snapshot
 // + text boxes in z-order) and then splits that snapshot into the full-size image
-// and the SoMe formats defined by the guides (9:16 Stories, 4:5 Post, 1:1 Square).
+// and the SoMe formats defined by the guides (9:16, 4:5, 1:1, 3:4, 1.91:1).
 import { canvasState, layerState, historyState } from './state.js';
 import { restoreState, saveState } from './history.js';
+import { getGuideTop } from './guidance.js';
 
 function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
@@ -646,8 +647,10 @@ export async function exportCanvasZip(filename) {
 
     const formats = [
         { folder: '9-16 Stories', w: 1080, h: 1920 },
-        { folder: '4-5 Post', w: 1080, h: 1350 },
-        { folder: '1-1 Square', w: 1080, h: 1080 }
+        { folder: '4-5 Post', w: 1080, h: 1350, guide: 'portrait' },
+        { folder: '1-1 Square', w: 1080, h: 1080, guide: 'square' },
+        { folder: '3-4 Post', w: 1080, h: 1440, guide: 'tall' },
+        { folder: '1.91-1 Wide', w: 1080, h: 566, guide: 'landscape' }
     ];
     const sections = Math.max(1, canvasState.sections || 1);
 
@@ -663,7 +666,7 @@ export async function exportCanvasZip(filename) {
             crop.height = fmt.h;
             const cctx = crop.getContext('2d');
             const sx = s * 1080;
-            const sy = (1920 - fmt.h) / 2; // centered crop within each 1080x1920 section
+            const sy = fmt.guide ? getGuideTop(fmt.guide) : 0; // where the guides sit
             cctx.drawImage(full, sx, sy, 1080, fmt.h, 0, 0, fmt.w, fmt.h);
             files.push({ name: fmt.folder + '/slide_' + (s + 1) + '.png', data: await canvasToBytes(crop) });
         }
