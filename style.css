@@ -1905,6 +1905,19 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
     pointer-events: none;
 }
 
+/* A draggable label. --ss-zoom keeps it the same size on screen at any zoom. */
+.ss-guide-label.ss-guide-handle {
+    padding: calc(3px / var(--ss-zoom, 1)) calc(6px / var(--ss-zoom, 1));
+    background: rgba(0, 0, 0, 0.8);
+    font-weight: bold;
+    font-size: calc(11px / var(--ss-zoom, 1));
+    white-space: nowrap;
+    pointer-events: auto;
+    cursor: ns-resize;
+    user-select: none;
+    touch-action: none;
+}
+
 .ss-slide-label {
     position: absolute;
     color: rgba(20, 20, 20, 0.8);

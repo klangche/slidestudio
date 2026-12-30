@@ -150,6 +150,114 @@ function createCenterLines() {
     }
 }
 
+// The movable formats. The two lines of a format move together as one pair, so
+// its height never changes; only the distance from the top of the slide does.
+const MOVABLE_GUIDES = {
+    square: { line: 'linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)', labelLeft: 200 },
+    portrait: { line: '#833AB4', labelLeft: 420 },
+    tall: { line: '#1a9e55', labelLeft: 640 },
+    landscape: { line: '#0a66c2', labelLeft: 860 }
+};
+const GUIDE_STORAGE_KEY = 'slidestudio-guide-tops';
+const guideTops = loadGuideTops();
+
+function loadGuideTops() {
+    try {
+        return JSON.parse(localStorage.getItem(GUIDE_STORAGE_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
+function guideHeight(key) {
+    return guidanceState.guidelines[key].height;
+}
+
+// Top edge of a format inside a 1080x1920 slide; centred until it is moved.
+export function getGuideTop(key) {
+    const max = 1920 - guideHeight(key);
+    const top = Number.isFinite(guideTops[key]) ? guideTops[key] : max / 2;
+    return Math.min(max, Math.max(0, Math.round(top)));
+}
+
+// Moves a format's pair of lines on every slide. null puts it back in the centre.
+export function setGuideTop(key, top) {
+    if (top === null) delete guideTops[key];
+    else guideTops[key] = top;
+    try {
+        localStorage.setItem(GUIDE_STORAGE_KEY, JSON.stringify(guideTops));
+    } catch {
+        // Storage blocked: the position still holds until the page is closed.
+    }
+    placeGuides(key);
+}
+
+function placeGuides(key) {
+    if (!guidanceOverlay) return;
+    const top = getGuideTop(key);
+    guidanceOverlay.querySelectorAll(`[data-guide="${key}"]`).forEach(el => {
+        if (el.dataset.edge === 'top') el.style.top = top + 'px';
+        else if (el.dataset.edge === 'bottom') el.style.top = top + guideHeight(key) - 2 + 'px';
+        else {
+            // Above the top line, or below it when there is no room above.
+            el.style.top = top + 'px';
+            el.style.transform = top < 90 ? 'translateY(8px)' : 'translateY(calc(-100% - 6px))';
+        }
+    });
+}
+
+function startGuideDrag(event, key) {
+    event.preventDefault();
+    event.stopPropagation();
+    const canvas = document.getElementById('ss-designer-canvas');
+    const scale = canvas.getBoundingClientRect().height / canvas.offsetHeight || 1;
+    const startY = event.clientY;
+    const startTop = getGuideTop(key);
+    const move = e => setGuideTop(key, startTop + (e.clientY - startY) / scale);
+    const stop = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', stop);
+        window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+}
+
+function createGuideLine(key, edge, sectionStartX) {
+    const line = document.createElement('div');
+    line.className = `ss-social-guide-line ss-${key}-line`;
+    line.dataset.guide = key;
+    line.dataset.edge = edge;
+    line.style.position = 'absolute';
+    line.style.left = sectionStartX + 'px';
+    line.style.width = '1080px';
+    line.style.height = '2px';
+    line.style.background = MOVABLE_GUIDES[key].line;
+    line.style.zIndex = '100001';
+    return line;
+}
+
+function createGuideHandle(key, sectionStartX) {
+    const { ratio, name } = guidanceState.guidelines[key];
+    const label = document.createElement('div');
+    label.className = 'ss-guide-label ss-guide-handle';
+    label.dataset.guide = key;
+    label.textContent = `\u2195 ${ratio} ${name}`;
+    label.title = 'Drag up or down. Double-click to centre.';
+    label.style.left = sectionStartX + MOVABLE_GUIDES[key].labelLeft + 'px';
+    label.style.borderBottom = '4px solid';
+    label.style.borderImage = `${MOVABLE_GUIDES[key].line.replace(/^(#\w+)$/, 'linear-gradient($1, $1)')} 1`;
+    label.addEventListener('pointerdown', e => startGuideDrag(e, key));
+    label.addEventListener('mousedown', e => e.stopPropagation());
+    label.addEventListener('click', e => e.stopPropagation());
+    label.addEventListener('dblclick', e => {
+        e.stopPropagation();
+        setGuideTop(key, null);
+    });
+    return label;
+}
+
 function createSocialMediaGuides() {
     if (!guidanceOverlay) return;
 
@@ -157,95 +265,13 @@ function createSocialMediaGuides() {
     for (let section = 0; section < canvasState.sections; section++) {
         const sectionStartX = section * 1080;
 
-        // 1:1 Square Guide (1080x1080px) - Instagram gradient colors
-        const squareTopY = (1920 - 1080) / 2;
-        const squareBottomY = squareTopY + 1080;
-
-        // Top horizontal line for 1:1
-        const squareTopLine = document.createElement('div');
-        squareTopLine.className = 'ss-social-guide-line ss-square-line';
-        squareTopLine.style.position = 'absolute';
-        squareTopLine.style.left = sectionStartX + 'px';
-        squareTopLine.style.top = squareTopY + 'px';
-        squareTopLine.style.width = '1080px';
-        squareTopLine.style.height = '2px';
-        squareTopLine.style.background = 'linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)';
-        squareTopLine.style.zIndex = '100001';
-        guidanceOverlay.appendChild(squareTopLine);
-
-        // Bottom horizontal line for 1:1
-        const squareBottomLine = document.createElement('div');
-        squareBottomLine.className = 'ss-social-guide-line ss-square-line';
-        squareBottomLine.style.position = 'absolute';
-        squareBottomLine.style.left = sectionStartX + 'px';
-        squareBottomLine.style.top = squareBottomY + 'px';
-        squareBottomLine.style.width = '1080px';
-        squareBottomLine.style.height = '2px';
-        squareBottomLine.style.background = 'linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)';
-        squareBottomLine.style.zIndex = '100001';
-        guidanceOverlay.appendChild(squareBottomLine);
-
-        // 1:1 Label - placed ABOVE the top line (moved from below)
-        const squareLabel = document.createElement('div');
-        squareLabel.className = 'ss-guide-label';
-        squareLabel.textContent = '1:1 Square';
-        squareLabel.style.position = 'absolute';
-        squareLabel.style.left = sectionStartX + 10 + 'px';
-        squareLabel.style.top = squareTopY - 25 + 'px'; // Moved above the top line
-        squareLabel.style.color = 'white';
-        squareLabel.style.fontSize = '14px';
-        squareLabel.style.fontWeight = 'bold';
-        squareLabel.style.fontFamily = 'Arial, sans-serif';
-        squareLabel.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
-        squareLabel.style.padding = '4px 8px';
-        squareLabel.style.borderRadius = '4px';
-        squareLabel.style.zIndex = '100002';
-        guidanceOverlay.appendChild(squareLabel);
-
-        // 4:5 Post Guide (1080x1350px) - Instagram purple color
-        const postTopY = (1920 - 1350) / 2;
-        const postBottomY = postTopY + 1350;
-
-        // Top horizontal line for 4:5
-        const postTopLine = document.createElement('div');
-        postTopLine.className = 'ss-social-guide-line ss-post-line';
-        postTopLine.style.position = 'absolute';
-        postTopLine.style.left = sectionStartX + 'px';
-        postTopLine.style.top = postTopY + 'px';
-        postTopLine.style.width = '1080px';
-        postTopLine.style.height = '2px';
-        postTopLine.style.backgroundColor = '#833AB4'; // Instagram purple
-        postTopLine.style.zIndex = '100001';
-        guidanceOverlay.appendChild(postTopLine);
-
-        // Bottom horizontal line for 4:5
-        const postBottomLine = document.createElement('div');
-        postBottomLine.className = 'ss-social-guide-line ss-post-line';
-        postBottomLine.style.position = 'absolute';
-        postBottomLine.style.left = sectionStartX + 'px';
-        postBottomLine.style.top = postBottomY + 'px';
-        postBottomLine.style.width = '1080px';
-        postBottomLine.style.height = '2px';
-        postBottomLine.style.backgroundColor = '#833AB4'; // Instagram purple
-        postBottomLine.style.zIndex = '100001';
-        guidanceOverlay.appendChild(postBottomLine);
-
-        // 4:5 Label - placed ABOVE the top line (moved from below)
-        const postLabel = document.createElement('div');
-        postLabel.className = 'ss-guide-label';
-        postLabel.textContent = '4:5 Post';
-        postLabel.style.position = 'absolute';
-        postLabel.style.left = sectionStartX + 10 + 'px';
-        postLabel.style.top = postTopY - 25 + 'px'; // Moved above the top line
-        postLabel.style.color = 'white';
-        postLabel.style.fontSize = '14px';
-        postLabel.style.fontWeight = 'bold';
-        postLabel.style.fontFamily = 'Arial, sans-serif';
-        postLabel.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
-        postLabel.style.padding = '4px 8px';
-        postLabel.style.borderRadius = '4px';
-        postLabel.style.zIndex = '100002';
-        guidanceOverlay.appendChild(postLabel);
+        Object.keys(MOVABLE_GUIDES).forEach(key => {
+            guidanceOverlay.append(
+                createGuideLine(key, 'top', sectionStartX),
+                createGuideLine(key, 'bottom', sectionStartX),
+                createGuideHandle(key, sectionStartX)
+            );
+        });
 
         // 9:16 Stories Guide (1080x1920px) - Page number at top
         const storiesLabel = document.createElement('div');
@@ -264,6 +290,8 @@ function createSocialMediaGuides() {
         storiesLabel.style.zIndex = '100002';
         guidanceOverlay.appendChild(storiesLabel);
     }
+
+    Object.keys(MOVABLE_GUIDES).forEach(placeGuides);
 }
 
 function removeGuidanceOverlay() {
@@ -400,17 +428,10 @@ function collectSnapLines(excludeEl, excludeImgId) {
 
             addLine(vLines, sectionStartX + 540); // vertical center line
 
-            // 1:1 Square guide (top/bottom)
-            const squareTopY = (1920 - 1080) / 2;
-            const squareBottomY = squareTopY + 1080;
-            addLine(hLines, squareTopY);
-            addLine(hLines, squareBottomY);
-
-            // 4:5 Post guide (top/bottom)
-            const postTopY = (1920 - 1350) / 2;
-            const postBottomY = postTopY + 1350;
-            addLine(hLines, postTopY);
-            addLine(hLines, postBottomY);
+            Object.keys(MOVABLE_GUIDES).forEach(function (key) {
+                addLine(hLines, getGuideTop(key));
+                addLine(hLines, getGuideTop(key) + guideHeight(key));
+            });
         }
     }
 

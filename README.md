@@ -15,7 +15,7 @@
 A jacked-up social-media slide carousel editor. Build 1080 × 1920 story-sized slides
 (1–20 of them), place and edit images and rich text, snap everything into alignment,
 then export each slide in the SoMe formats that matter: **9:16 Stories, 4:5 Post,
-1:1 Square**.
+1:1 Square, 3:4 Post and 1.91:1 Wide**.
 
 The whole app is **vanilla JavaScript ES modules** — no build step, no framework, no
 dependencies. It runs as a static site (PWA via a service worker). You can run it by
@@ -30,8 +30,10 @@ HTTP server — see [Running](#running).
 - Snapping to canvas edges, slide borders and other layers, with guide overlays.
 - Undo / redo (header buttons, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z or Ctrl+Y), including
   uploaded images, zoom and pan, background color.
-- ZIP export of every slide as 9:16 Stories, 4:5 Post and 1:1 Square, plus the
-  full canvas.
+- ZIP export of every slide as 9:16, 4:5, 1:1, 3:4 and 1.91:1, plus the full
+  canvas.
+- Each guide pair can be dragged up or down by its label (double-click centres
+  it). The export crops where the guides sit.
 - Autosave in the browser, so a reload keeps the work (Restore Defaults clears it)
 - JSON backups (uploaded images included) and templates (a JSON file without
   uploaded images).
@@ -389,7 +391,7 @@ which rebuilds text2 boxes with `SSTextEditor2.renderContentToElement`.
 `js/guidance.js`. Snaps an element's axis-aligned bounding box (AABB) to:
 
 - **canvas edges and slide separators** — always active,
-- **SoMe guide lines** (centers, 1:1 square top/bottom, 4:5 top/bottom) — only
+- **SoMe guide lines** (centers, top/bottom of 1:1, 4:5, 3:4 and 1.91:1) — only
   while `guidanceState.active`,
 - **every other object's sides, corners and centers** — DOM layers via
   `getCanvasSpaceRect` plus canvas images via
@@ -578,7 +580,9 @@ duplicateSelected, toggleLock`.
    - `9-16 Stories/slide_N.png` (1080×1920),
    - `4-5 Post/slide_N.png` (1080×1350),
    - `1-1 Square/slide_N.png` (1080×1080),
-     each cropped **centered vertically** within every 1080×1920 section, packaged
+   - `3-4 Post/slide_N.png` (1080×1440),
+   - `1.91-1 Wide/slide_N.png` (1080×566),
+     each cropped **where its guides sit** (centred until moved), packaged
      with an in-file ZIP builder (`makeZip`). Returns
      `{ sections, files, filename }`.
 3. `downloadBackup(filename)` — JSON (format `version` 1.1) of `canvasState`,
@@ -597,9 +601,10 @@ z-index 100000) inside the designer canvas containing, per section:
 
 - **slide separators** (1 px, `x = i * 1080`, color adapts to slide background),
 - **center lines** (blue: one horizontal at y=960, vertical at each `x = s*1080 + 540`),
-- **SoMe guides**: 1:1 square (Instagram gradient top/bottom), 4:5 post (purple
-  top/bottom), 9:16 label "9:16 Stories #N",
-- labels (`ss-guide-label`, z-index 100002).
+- **SoMe guides**: a top/bottom line pair each for 1:1, 4:5, 3:4 and 1.91:1, and
+  the label "9:16 Stories #N",
+- labels (`ss-guide-label`, z-index 100002). Dragging a format's label moves its
+  pair on every slide; the position is kept in `localStorage`.
 
 The transparency slider (`#ss-transparencySlider`) drives
 `guidanceState.active`-gated overlay opacity via
