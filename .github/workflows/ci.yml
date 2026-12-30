@@ -65,6 +65,7 @@ jobs:
           npm run autosave
           npm run subpath
           npm run grayscale
+          npm run text-layout -- plain
 
   lint:
     name: Prettier (all files) and ESLint (changed files)
