@@ -3709,7 +3709,8 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
     display: none;
 }
 
-/* Touch screens: canvas handles stay finger sized at any zoom (see js/touch.js). */
+/* Touch screens: canvas handles get a finger sized area at any zoom (see js/touch.js),
+   with a dot big enough to see. */
 @media (pointer: coarse) {
     #ss-canvasContainer .ss-handle::before,
     #ss-canvasContainer .ss-text2-handle::before,
@@ -3723,14 +3724,18 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
         height: calc(28px / var(--ss-zoom, 1));
         transform: translate(-50%, -50%);
         border-radius: 50%;
-        border: calc(1px / var(--ss-zoom, 1)) solid rgb(25 118 210 / 60%);
+        background: radial-gradient(circle closest-side, #1976d2 36%, #fff 37% 47%, transparent 48%);
     }
-}
 
-/* Edge (crop) handles get a smaller area, so the middle of a small object can still be dragged. */
-@media (pointer: coarse) {
+    #ss-canvasContainer [data-handle-id*='rotate']::before,
+    #ss-canvasContainer .ss-rotation-handle::before {
+        background: radial-gradient(circle closest-side, #00a352 36%, #fff 37% 47%, transparent 48%);
+    }
+
+    /* Edge (crop) handles get a smaller area, so the middle of a small object can still be dragged. */
     #ss-canvasContainer [data-handle-id^='crop']::before {
         width: calc(20px / var(--ss-zoom, 1));
         height: calc(20px / var(--ss-zoom, 1));
+        background: none;
     }
 }
