@@ -18,6 +18,7 @@
     "guides": "node tests/guides.mjs",
     "touch": "node tests/touch.mjs",
     "phone-layout": "node tests/phone-layout.mjs",
+    "share": "node tests/share.mjs",
     "upload-size": "node tests/upload-size.mjs"
   },
   "devDependencies": {

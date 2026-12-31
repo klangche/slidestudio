@@ -434,6 +434,37 @@ function makeZip(files) {
 // EXPORT
 // ============================================================================
 
+export const FORMATS = [
+    { folder: '9-16 Stories', w: 1080, h: 1920 },
+    { folder: '4-5 Post', w: 1080, h: 1350, guide: 'portrait' },
+    { folder: '1-1 Square', w: 1080, h: 1080, guide: 'square' },
+    { folder: '3-4 Post', w: 1080, h: 1440, guide: 'tall' },
+    { folder: '1.91-1 Wide', w: 1080, h: 566, guide: 'landscape' }
+];
+
+// One PNG per slide in one format, cut from a full canvas render.
+async function cropSlides(full, fmt) {
+    const sections = Math.max(1, canvasState.sections || 1);
+    const files = [];
+    for (let s = 0; s < sections; s++) {
+        const crop = document.createElement('canvas');
+        crop.width = fmt.w;
+        crop.height = fmt.h;
+        const cctx = crop.getContext('2d');
+        const sx = s * 1080;
+        const sy = fmt.guide ? getGuideTop(fmt.guide) : 0; // where the guides sit
+        cctx.drawImage(full, sx, sy, 1080, fmt.h, 0, 0, fmt.w, fmt.h);
+        files.push({ name: 'slide_' + (s + 1) + '.png', data: await canvasToBytes(crop) });
+    }
+    return files;
+}
+
+// The slides in one format as image files, for the phone's share sheet.
+export async function exportSlideFiles(fmt) {
+    const files = await cropSlides(await renderFullCanvas(), fmt);
+    return files.map(f => new File([f.data], f.name, { type: 'image/png' }));
+}
+
 export async function exportCanvasZip(filename) {
     filename = filename || 'slide_export_' + Date.now() + '.zip';
 
@@ -441,30 +472,15 @@ export async function exportCanvasZip(filename) {
     // overlapping section borders is split exactly as it appears.
     const full = await renderFullCanvas();
 
-    const formats = [
-        { folder: '9-16 Stories', w: 1080, h: 1920 },
-        { folder: '4-5 Post', w: 1080, h: 1350, guide: 'portrait' },
-        { folder: '1-1 Square', w: 1080, h: 1080, guide: 'square' },
-        { folder: '3-4 Post', w: 1080, h: 1440, guide: 'tall' },
-        { folder: '1.91-1 Wide', w: 1080, h: 566, guide: 'landscape' }
-    ];
     const sections = Math.max(1, canvasState.sections || 1);
 
     const files = [];
     files.push({ name: 'fullsize.png', data: await canvasToBytes(full) });
 
-    for (let fmtIndex = 0; fmtIndex < formats.length; fmtIndex++) {
-        const fmt = formats[fmtIndex];
+    for (const fmt of FORMATS) {
         files.push({ name: fmt.folder + '/', data: new Uint8Array(0) });
-        for (let s = 0; s < sections; s++) {
-            const crop = document.createElement('canvas');
-            crop.width = fmt.w;
-            crop.height = fmt.h;
-            const cctx = crop.getContext('2d');
-            const sx = s * 1080;
-            const sy = fmt.guide ? getGuideTop(fmt.guide) : 0; // where the guides sit
-            cctx.drawImage(full, sx, sy, 1080, fmt.h, 0, 0, fmt.w, fmt.h);
-            files.push({ name: fmt.folder + '/slide_' + (s + 1) + '.png', data: await canvasToBytes(crop) });
+        for (const slide of await cropSlides(full, fmt)) {
+            files.push({ name: fmt.folder + '/' + slide.name, data: slide.data });
         }
     }
 

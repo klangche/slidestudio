@@ -1,3 +1,4 @@
+import { canShareImages, openShareDialog } from './share.js';
 document.addEventListener('DOMContentLoaded', function () {
     // Header elements
     const projectName = document.getElementById('ss-projectName');
@@ -182,8 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Export button functionality
-    exportBtn.addEventListener('click', async function () {
-        if (this.disabled) return;
+    async function downloadZip() {
         try {
             let name = (projectName.textContent || '').trim() || 'slide_export';
             name = name.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
@@ -193,6 +193,12 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Export failed:', err);
             alert('Export failed: ' + err.message);
         }
+    }
+
+    exportBtn.addEventListener('click', function () {
+        if (this.disabled) return;
+        if (canShareImages()) openShareDialog(downloadZip);
+        else downloadZip();
     });
 
     // Save Template button functionality

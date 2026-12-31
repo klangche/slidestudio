@@ -57,6 +57,7 @@ jobs:
           npm run upload-size
           npm run touch
           npm run phone-layout
+          npm run share
           npm run offline
           npm run restore-state
           npm run save-state

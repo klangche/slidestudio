@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slidestudio-v3.3';
+const CACHE_NAME = 'slidestudio-v3.4';
 const urlsToCache = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const urlsToCache = [
   'js/main.js',
   'js/pwa-install.js',
   'js/sections.js',
+  'js/share.js',
   'js/selection.js',
   'js/selfcheck.js',
   'js/slidestudio.js',
