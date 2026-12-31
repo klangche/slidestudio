@@ -52,7 +52,7 @@ assert.ok(scaled.scale > moved.scale, `corner handle resizes, got ${JSON.stringi
 // Text: add, move with one finger, then double tap to edit.
 await page.click('#ss-menuToggle');
 await page.click('.ss-add-text-button');
-await page.keyboard.type('Hello');
+await page.locator('#ss-text2Popup [contenteditable="true"]').first().pressSequentially('Hello');
 await page.locator('#ss-text2Popup button', { hasText: /^\s*Add Text\s*$/ }).click();
 await page.click('#ss-menuToggle');
 await page.waitForTimeout(600);
@@ -91,8 +91,7 @@ for (let tap = 0; tap < 2; tap++) {
 await page.waitForSelector('#ss-text2Popup', { state: 'visible', timeout: 3000 });
 
 // Empty canvas scrolls: zoom in with more slides, then drag beside the objects.
-await page.keyboard.press('Escape');
-await page.click('#ss-text2Popup button:has-text("Cancel")');
+await page.click('#ss-text2Cancel');
 await page.click('#ss-menuToggle');
 for (let i = 0; i < 2; i++) await page.click('#ss-addSection');
 await page.click('#ss-menuToggle');
