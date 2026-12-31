@@ -17,7 +17,8 @@
     "text-layout": "node tests/text-layout.mjs",
     "guides": "node tests/guides.mjs",
     "touch": "node tests/touch.mjs",
-    "phone-layout": "node tests/phone-layout.mjs"
+    "phone-layout": "node tests/phone-layout.mjs",
+    "share": "node tests/share.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

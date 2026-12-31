@@ -3822,3 +3822,45 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
         display: none;
     }
 }
+
+/* Saving slides on a phone (js/share.js). */
+.ss-share-dialog {
+    margin: auto;
+    width: min(340px, calc(100vw - 32px));
+    padding: 16px;
+    border: 1px solid var(--ss-border-color);
+    border-radius: 12px;
+    background: var(--ss-sidebar-bg);
+    color: var(--ss-text-color);
+}
+
+.ss-share-dialog::backdrop {
+    background: rgb(0 0 0 / 50%);
+}
+
+.ss-share-dialog h2 {
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+
+.ss-share-dialog p {
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+.ss-share-dialog > button,
+.ss-share-dialog div button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border: 1px solid var(--ss-border-color);
+    border-radius: 8px;
+    background: var(--ss-bg-color);
+    color: var(--ss-text-color);
+    font: inherit;
+}
+
+.ss-share-dialog > button[hidden] {
+    display: none;
+}
