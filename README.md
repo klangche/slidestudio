@@ -103,14 +103,6 @@ Windows. Web fonts load from Google Fonts and cdnfonts.
 
 ## Running
 
-### Download and double-click
-
-[slidestudio-server.zip](https://klangche.github.io/slidestudio/slidestudio-server.zip):
-unzip it anywhere and double-click the start file for macOS or Windows. Nothing
-to install; see `READ_ME_FIRST.txt` in the zip.
-
-### Development
-
 Requires Python only for the local server (serves `/sw.js` at the root so the
 Service Worker can register):
 
