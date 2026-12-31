@@ -55,6 +55,7 @@ jobs:
           npm run smoke
           npm run guides
           npm run upload-size
+          npm run touch
           npm run offline
           npm run restore-state
           npm run save-state

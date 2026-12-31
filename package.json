@@ -16,7 +16,8 @@
     "grayscale": "node tests/grayscale.mjs",
     "text-layout": "node tests/text-layout.mjs",
     "guides": "node tests/guides.mjs",
-    "upload-size": "node tests/upload-size.mjs"
+    "upload-size": "node tests/upload-size.mjs",
+    "touch": "node tests/touch.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

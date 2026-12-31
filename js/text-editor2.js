@@ -426,17 +426,15 @@ import {
         }
         updateAddTextButton();
 
-        const designerCanvas = document.getElementById('ss-designer-canvas');
-        if (designerCanvas) {
-            designerCanvas.addEventListener('dblclick', function (e) {
-                const el = e.target && e.target.closest ? e.target.closest('.ss-text2-element') : null;
-                if (el) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    open(el);
-                }
-            });
-        }
+        // On document: the designer canvas is created after this runs.
+        document.addEventListener('dblclick', function (e) {
+            const el = e.target && e.target.closest ? e.target.closest('.ss-text2-element') : null;
+            if (el) {
+                e.preventDefault();
+                e.stopPropagation();
+                open(el);
+            }
+        });
 
         renderFontList('');
         applyPreview();
