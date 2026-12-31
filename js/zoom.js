@@ -249,7 +249,9 @@ export function setInitialZoom() {
     const padding = 40;
     const availableWidth = containerWidth - padding;
     const availableHeight = containerHeight - padding;
-    const scaleX = availableWidth / canvasWidth;
+    // A phone fits one slide, not the whole strip; swipe to reach the others.
+    const onPhone = window.matchMedia('(max-width: 768px), (max-height: 500px) and (pointer: coarse)').matches;
+    const scaleX = availableWidth / (onPhone ? 1080 : canvasWidth);
     const scaleY = availableHeight / canvasHeight;
     const initialScale = Math.min(scaleX, scaleY);
     const clampedScale = Math.max(0.05, Math.min(initialScale, 0.5));
