@@ -21,6 +21,8 @@ let multiSelectState = {
 };
 
 function handleDragMove(e) {
+    // Touch drags arrive as mouse events from touch.js, which ignores jitter and pinches.
+    if (e.pointerType === 'touch') return;
     if (!dragState.isDragging || !dragState.dragElement) return;
     const deltaX = e.clientX - dragState.startX;
     const deltaY = e.clientY - dragState.startY;
@@ -148,7 +150,7 @@ function handleDragEnd(e) {
 
 export function makeElementDraggable(element) {
     element.addEventListener('pointerdown', function (e) {
-        if (freeMoveState.active) return;
+        if (freeMoveState.active || !e.isPrimary) return; // a second finger is a pinch
         // Locked text2 boxes can be selected but not dragged.
         if (
             element.classList &&
