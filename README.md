@@ -1,15 +1,11 @@
 # SlideStudio
 
-[![Latest release](https://img.shields.io/github/v/release/klangche/slidestudio?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/slidestudio/releases/latest)
-[![Release build](https://img.shields.io/github/actions/workflow/status/klangche/slidestudio/desktop.yml?branch=main&event=workflow_dispatch&label=release%20build&logo=githubactions&logoColor=white)](https://github.com/klangche/slidestudio/actions/workflows/desktop.yml)
-[![Downloads](https://img.shields.io/github/downloads/klangche/slidestudio/total?label=downloads)](https://github.com/klangche/slidestudio/releases)
-<br>
-[![Platforms](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20macOS-lightgrey)](#platforms)
+[![Platforms](https://img.shields.io/badge/platform-Web-lightgrey)](#platforms)
 [![Stack](https://img.shields.io/badge/JavaScript-ES%20modules-F7DF1E?logo=javascript&logoColor=black)](#architecture-overview)
 [![Last commit](https://img.shields.io/github/last-commit/klangche/slidestudio/main?label=last%20commit)](https://github.com/klangche/slidestudio/commits/main)
 [![License](https://img.shields.io/github/license/klangche/slidestudio?color=blue)](LICENSE)
 
-[Download](https://github.com/klangche/slidestudio/releases/latest) ·
+[Open SlideStudio](https://klangche.github.io/slidestudio/) ·
 [Report an issue](https://github.com/klangche/slidestudio/issues/new/choose)
 
 A jacked-up social-media slide carousel editor. Build 1080 × 1920 story-sized slides
@@ -39,46 +35,24 @@ HTTP server — see [Running](#running).
   uploaded images).
 - Works offline and installs as a PWA.
 
-## Download
-
-Get the desktop app from the [latest release](https://github.com/klangche/slidestudio/releases/latest):
-
-| System                          | File                                |
-| ------------------------------- | ----------------------------------- |
-| Windows (64-bit)                | `slidestudio-<version>-windows.msi` |
-| macOS (Apple silicon and Intel) | `slidestudio-<version>-macos.dmg`   |
-
-The installers are unsigned, so your computer warns you the first time. Follow
-[READ_ME_FIRST.txt](desktop/READ_ME_FIRST.txt), which is also in the release.
-
-The app files and the Google Fonts are inside the installer, so it works
-offline. BlowBrush, Graffonti, Trashhand, Urban Jungle and Streetwear are not
-included.
-
 ## Install the web app
 
-Nothing to build. Clone the repository and serve it over HTTP (see
-[Running](#running)); Python 3 is the only requirement for the local server.
-To install it as an app, open it in the browser and use the browser's install
-option.
+Open [SlideStudio](https://klangche.github.io/slidestudio/) in a browser, on a
+computer or a phone. To install it as an app, use the browser's install option
+(on an iPhone: Share, then Add to Home Screen).
 
-## Desktop app development
-
-The code is in `desktop/`. To run it from a clone: `npm install` and then
-`npm start`, both inside `desktop/`. To release, run the "Desktop app" workflow
-on `main` from the Actions tab and type the version.
+To run your own copy, clone the repository and serve it over HTTP (see
+[Running](#running)).
 
 ## Platforms
 
-Modern desktop browsers, installable as a PWA, and the desktop app for macOS and
-Windows. Web fonts load from Google Fonts and cdnfonts.
+Modern desktop and phone browsers, installable as a PWA. Web fonts load from Google Fonts and cdnfonts.
 
 ---
 
 ## Table of contents
 
 - [Features](#features)
-- [Download](#download)
 - [Install the web app](#install-the-web-app)
 - [Platforms](#platforms)
 - [Quick start](#running)

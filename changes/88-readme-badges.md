@@ -1,3 +1,3 @@
 Type: Changed
-Summary: README shows badges and where to download the desktop app.
+Summary: README shows badges.
 Breaking: no

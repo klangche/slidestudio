@@ -3,7 +3,7 @@ const globals = require('globals');
 
 module.exports = [
     // scripts/ is installed by Control Room.
-    { ignores: ['node_modules/', 'scripts/', 'desktop/app/', 'desktop/dist/', 'desktop/node_modules/'] },
+    { ignores: ['node_modules/', 'scripts/'] },
     js.configs.recommended,
     {
         files: ['js/**/*.js'],
@@ -36,14 +36,6 @@ module.exports = [
     },
     {
         files: ['tests/**/*.mjs'],
-        languageOptions: { globals: { ...globals.node, ...globals.browser } }
-    },
-    {
-        files: ['desktop/main.js'],
-        languageOptions: { sourceType: 'commonjs', globals: globals.node }
-    },
-    {
-        files: ['desktop/*.mjs'],
         languageOptions: { globals: { ...globals.node, ...globals.browser } }
     },
     {
