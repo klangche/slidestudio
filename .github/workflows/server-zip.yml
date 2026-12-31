@@ -1,0 +1,50 @@
+# Builds the downloadable server zip and starts it on macOS and Windows.
+name: Server zip
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'tests/server-zip.mjs'
+      - '.github/workflows/server-zip.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash server/build.sh slidestudio-server.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slidestudio-server
+          path: slidestudio-server.zip
+
+  test:
+    needs: build
+    name: Start it (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: slidestudio-server
+      - name: Unzip into a folder with spaces and start it
+        shell: bash
+        run: |
+          mkdir "My Downloads"
+          if [ "$RUNNER_OS" = macOS ]; then
+            unzip -q slidestudio-server.zip -d "My Downloads"
+          else
+            7z x slidestudio-server.zip -o"My Downloads" > /dev/null
+          fi
+          node tests/server-zip.mjs "My Downloads/SlideStudio"

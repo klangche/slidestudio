@@ -24,6 +24,7 @@ jobs:
           mkdir _site
           cp -r index.html style.css manifest.json sw.js js icons LICENSE _site/
           rm -rf _site/icons/Old _site/icons/*.af
+          bash server/build.sh _site/slidestudio-server.zip
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
