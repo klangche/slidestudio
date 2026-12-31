@@ -54,6 +54,7 @@ jobs:
           sleep 1
           npm run smoke
           npm run guides
+          npm run upload-size
           npm run touch
           npm run phone-layout
           npm run offline
