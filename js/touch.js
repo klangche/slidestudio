@@ -1,8 +1,9 @@
 // Touch support for the canvas: one finger acts as the mouse, so images, handles
-// and text can be moved, resized, rotated and tapped. Two fingers stay with zoom.js.
+// and text can be moved, resized, rotated and tapped, and empty canvas scrolls. Two fingers stay with zoom.js.
 
 const TAP_SLOP = 10;
 const DOUBLE_TAP_MS = 350;
+const PANNABLE = '#ss-image-canvas, #ss-designer-canvas, #ss-canvasScroll, #ss-canvasContainer';
 
 let lastTap = { time: 0, x: 0, y: 0 };
 
@@ -27,9 +28,14 @@ function onTouchStart(e) {
 
     const start = e.touches[0];
     let last = start;
+    let previous = start;
     let moved = false;
     let done = false;
     send(target, 'mousedown', start);
+
+    // A finger on empty canvas scrolls it. The mousedown above has just settled whether an image was hit.
+    const pane = e.currentTarget;
+    const pans = target.matches(PANNABLE) && !window.SSImageTransform?.hasSelectedImage();
 
     const finish = () => {
         done = true;
@@ -45,6 +51,11 @@ function onTouchStart(e) {
         if (Math.hypot(last.clientX - start.clientX, last.clientY - start.clientY) > TAP_SLOP) moved = true;
         // Small jitter in a tap must not nudge the object.
         if (moved) send(target, 'mousemove', last);
+        if (moved && pans) {
+            pane.scrollLeft -= last.clientX - previous.clientX;
+            pane.scrollTop -= last.clientY - previous.clientY;
+        }
+        previous = last;
         ev.preventDefault();
     };
     const onEnd = ev => {

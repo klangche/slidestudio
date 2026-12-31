@@ -69,6 +69,35 @@ for (let tap = 0; tap < 2; tap++) {
 }
 await page.waitForSelector('#ss-text2Popup', { state: 'visible', timeout: 3000 });
 
+// Empty canvas scrolls: zoom in with more slides, then drag beside the objects.
+await page.keyboard.press('Escape');
+await page.click('#ss-text2Popup button:has-text("Cancel")');
+await page.click('#ss-menuToggle');
+for (let i = 0; i < 2; i++) await page.click('#ss-addSection');
+await page.click('#ss-menuToggle');
+await page.waitForTimeout(600);
+const pane = page.locator('#ss-canvasContainer');
+const box = await pane.boundingBox();
+// Two fingers spread apart zoom in.
+const [px, py] = [box.x + box.width / 2, box.y + box.height / 2];
+await touch('touchStart', [
+    [px - 20, py],
+    [px + 20, py]
+]);
+for (let i = 1; i <= 6; i++)
+    await touch('touchMove', [
+        [px - 20 - i * 20, py],
+        [px + 20 + i * 20, py]
+    ]);
+await touch('touchEnd', []);
+await page.waitForTimeout(300);
+await pane.evaluate(el => (el.scrollLeft = 0));
+const wide = await pane.evaluate(el => el.scrollWidth - el.clientWidth);
+assert.ok(wide > 0, 'three slides are wider than the phone');
+await drag(box.x + box.width - 30, box.y + 80, -150, 0);
+const scrolled = await pane.evaluate(el => el.scrollLeft);
+assert.ok(scrolled > 0, `one finger scrolls empty canvas, got ${scrolled}`);
+
 assert.deepStrictEqual(errors, []);
 await browser.close();
 console.log('Touch test passed');
