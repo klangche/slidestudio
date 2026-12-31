@@ -98,6 +98,22 @@ const safari = await open(true);
 await upload(safari, [[4032, 3024]]);
 const [fallback] = await stored(safari);
 check(fallback.size === '2880x2160', 'size without WebP: ' + fallback.size);
+check(fallback.type === 'image/jpeg', 'a photo without WebP is not JPEG: ' + fallback.type);
+
+// A stored PNG (older projects, transparent images in Safari) is kept too.
+await safari.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 200;
+    c.height = 100;
+    const T = window.SSImageTransform;
+    const [image] = T.exportImages();
+    T.setHistoryState(await T.decodeImages([{ ...image, bitmap: c.toDataURL('image/png') }]));
+    c.toDataURL = () => {
+        throw new Error('encoded again');
+    };
+    HTMLCanvasElement.prototype.toDataURL = c.toDataURL;
+    T.exportImages();
+});
 
 await browser.close();
 if (errors.length) {

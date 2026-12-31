@@ -2156,11 +2156,14 @@ import { snapBox, snapReset } from './guidance.js';
     }
 
     function replaceImage(file) {
-        const img = getSelectedImage();
-        if (!img || !file) return;
+        const id = getSelectedImage()?.id;
+        if (id === undefined || !file) return;
 
         prepareUpload(file)
             .then(bitmap => {
+                // Undo or delete may have run meanwhile.
+                const img = state.images.find(image => image.id === id);
+                if (!img) return;
                 const oldAspect = img.originalWidth / img.originalHeight;
                 const newAspect = bitmap.width / bitmap.height;
 
@@ -2249,8 +2252,8 @@ import { snapBox, snapReset } from './guidance.js';
                 c.width = img.bitmap.width;
                 c.height = img.bitmap.height;
                 c.getContext('2d').drawImage(img.bitmap, 0, 0);
-                // A flipped image: quality 1 is lossless. Safari writes PNG, which is fine.
-                urls.set(img.bitmap, c.toDataURL('image/webp', 1));
+                // A flipped image. This blocks the page, and PNG encodes far faster than lossless WebP.
+                urls.set(img.bitmap, c.toDataURL('image/png'));
             }
             return { ...copyImage(img), bitmap: urls.get(img.bitmap) };
         });
@@ -2269,8 +2272,7 @@ import { snapBox, snapReset } from './guidance.js';
             bitmap.src = url;
             await bitmap.decode();
             bitmaps.set(url, bitmap);
-            // Not compressed again on the next save. PNG (older projects) is.
-            if (!url.startsWith('data:image/png')) urls.set(bitmap, url);
+            urls.set(bitmap, url); // saved again as it is: encoding blocks the page
         }
         state.nextImageId = Math.max(state.nextImageId, ...images.map(img => img.id + 1));
         return images.map(img => ({ ...img, domId: null, bitmap: bitmaps.get(img.bitmap) }));
