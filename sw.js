@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slidestudio-v3.2';
+const CACHE_NAME = 'slidestudio-v3.3';
 const urlsToCache = [
   './',
   'index.html',
@@ -28,6 +28,7 @@ const urlsToCache = [
   'js/state.js',
   'js/text-editor2.js',
   'js/text2-transform.js',
+  'js/touch.js',
   'js/ui-helpers.js',
   'js/zoom.js'
 ];

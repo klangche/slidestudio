@@ -3708,3 +3708,29 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
     font-size: 14px;
     display: none;
 }
+
+/* Touch screens: canvas handles stay finger sized at any zoom (see js/touch.js). */
+@media (pointer: coarse) {
+    #ss-canvasContainer .ss-handle::before,
+    #ss-canvasContainer .ss-text2-handle::before,
+    #ss-canvasContainer .ss-resize-handle::before,
+    #ss-canvasContainer .ss-rotation-handle::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: calc(28px / var(--ss-zoom, 1));
+        height: calc(28px / var(--ss-zoom, 1));
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        border: calc(1px / var(--ss-zoom, 1)) solid rgb(25 118 210 / 60%);
+    }
+}
+
+/* Edge (crop) handles get a smaller area, so the middle of a small object can still be dragged. */
+@media (pointer: coarse) {
+    #ss-canvasContainer [data-handle-id^='crop']::before {
+        width: calc(20px / var(--ss-zoom, 1));
+        height: calc(20px / var(--ss-zoom, 1));
+    }
+}
