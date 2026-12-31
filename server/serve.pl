@@ -3,6 +3,7 @@
 use strict;
 use warnings;
 use IO::Socket::INET;
+use IO::Socket::IP;
 use File::Basename qw(dirname);
 use File::Spec;
 
@@ -26,30 +27,39 @@ sub open_browser {
     system( $^O eq 'darwin' ? 'open' : 'xdg-open', $URL );
 }
 
-sub already_running {
-    my $socket = IO::Socket::INET->new( PeerAddr => "127.0.0.1:$PORT", Timeout => 2 ) or return 0;
-    print {$socket} "GET /__slidestudio HTTP/1.0\r\nHost: localhost\r\n\r\n";
-    local $/;
-    local $SIG{ALRM} = sub { die "timeout\n" };
-    my $reply = eval { alarm 3; my $all = <$socket>; alarm 0; $all };
-    return defined $reply && $reply =~ /slidestudio-server/;
+# The browser may reach "localhost" over IPv6 or IPv4, so both are checked. Returns
+# what answers on the port: nothing, SlideStudio, or another program.
+sub probe {
+    for my $host ( '::1', '127.0.0.1' ) {
+        my $socket = IO::Socket::IP->new( PeerHost => $host, PeerPort => $PORT, Timeout => 2 ) or next;
+        print {$socket} "GET /__slidestudio HTTP/1.0\r\nHost: localhost:$PORT\r\n\r\n";
+        local $/;
+        local $SIG{ALRM} = sub { die "timeout\n" };
+        my $reply = eval { alarm 3; my $all = <$socket>; alarm 0; $all };
+        return defined $reply && $reply =~ /slidestudio-server/ ? 'slidestudio' : 'other';
+    }
+    return '';
 }
+
+sub port_taken {
+    print "Port $PORT is used by another program. Close it and start SlideStudio again.\n";
+    exit 1;
+}
+
+my $found = probe();
+if ( $found eq 'slidestudio' ) {
+    print "SlideStudio is already running. Opening $URL\n";
+    open_browser();
+    exit 0;
+}
+port_taken() if $found;
 
 my $server = IO::Socket::INET->new(
     LocalAddr => '127.0.0.1',
     LocalPort => $PORT,
     Listen    => 64,
     ReuseAddr => 1,
-);
-if ( !$server ) {
-    if ( already_running() ) {
-        print "SlideStudio is already running. Opening $URL\n";
-        open_browser();
-        exit 0;
-    }
-    print "Port $PORT is used by another program. Close it and start SlideStudio again.\n";
-    exit 1;
-}
+) or port_taken();
 
 sub reply {
     my ( $client, $status, $type, $body, $head ) = @_;

@@ -38,13 +38,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: slidestudio-server
-      - name: Unzip into a folder with spaces and start it
+      - name: Unzip into a folder with spaces and symbols and start it
         shell: bash
         run: |
-          mkdir "My Downloads"
+          folder="My Downloads [1] & (x)"
+          mkdir "$folder"
           if [ "$RUNNER_OS" = macOS ]; then
-            unzip -q slidestudio-server.zip -d "My Downloads"
+            unzip -q slidestudio-server.zip -d "$folder"
           else
-            7z x slidestudio-server.zip -o"My Downloads" > /dev/null
+            7z x slidestudio-server.zip -o"$folder" > /dev/null
           fi
-          node tests/server-zip.mjs "My Downloads/SlideStudio"
+          node tests/server-zip.mjs "$folder/SlideStudio"

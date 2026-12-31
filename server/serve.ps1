@@ -26,7 +26,7 @@ function Send($response, $status, $type, [byte[]] $body, $head) {
 }
 
 $listener = New-Object System.Net.HttpListener
-# "localhost" needs no administrator rights and is not reachable from other computers.
+# "localhost" needs no administrator rights.
 $listener.Prefixes.Add($url)
 try {
     $listener.Start()
@@ -55,6 +55,10 @@ while ($listener.IsListening) {
     while (-not $task.Wait(500)) { }
     $context = $task.Result
     try {
+        if (-not $context.Request.IsLocal) {
+            $context.Response.Abort()
+            continue
+        }
         $head = $context.Request.HttpMethod -eq 'HEAD'
         $path = [Uri]::UnescapeDataString($context.Request.Url.AbsolutePath)
         if ($path -eq '/__slidestudio') {

@@ -8,14 +8,19 @@ const dir = resolve(process.argv[2]);
 const windows = process.platform === 'win32';
 const commands = {
     launcher: windows
-        ? ['cmd', ['/c', 'Start SlideStudio (Windows).bat']]
+        ? // The extra quotes stop cmd from reading "(" and ")" as its own syntax.
+          ['cmd', ['/d', '/s', '/c', '""Start SlideStudio (Windows).bat""']]
         : [join(dir, 'Start SlideStudio (Mac).command'), []],
     pl: ['perl', [join(dir, 'server', 'serve.pl')]],
     ps1: ['pwsh', ['-NoProfile', '-File', join(dir, 'server', 'serve.ps1')]]
 };
 const [command, args] = commands[process.argv[3] || 'launcher'];
 // Started from another folder, as a double-click does on macOS. cmd finds the .bat in its folder.
-const options = { cwd: windows ? dir : '/', env: { ...process.env, SLIDESTUDIO_NO_BROWSER: '1' } };
+const options = {
+    cwd: windows ? dir : '/',
+    env: { ...process.env, SLIDESTUDIO_NO_BROWSER: '1' },
+    windowsVerbatimArguments: true
+};
 const url = 'http://localhost:8000';
 
 const server = spawn(command, args, { ...options, stdio: 'inherit', detached: !windows });
