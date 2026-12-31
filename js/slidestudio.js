@@ -176,6 +176,9 @@ document.addEventListener('DOMContentLoaded', function () {
             body.classList.remove('ss-sidebar-hidden');
             body.classList.add('ss-sidebar-visible');
         }
+        // On a phone the panel shares the screen with the slide, so fit the slide again.
+        if (window.matchMedia('(max-width: 768px), (max-height: 500px) and (pointer: coarse)').matches)
+            window.dispatchEvent(new Event('resize'));
     });
 
     // Export button functionality

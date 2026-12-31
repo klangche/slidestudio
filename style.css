@@ -3739,3 +3739,86 @@ body.ss-dark-mode .ss-header-right .ss-theme-toggle:hover {
         background: none;
     }
 }
+
+/* Phones: the slide on top, the tools in a panel under it. */
+@media (max-width: 768px) {
+    :root {
+        --ss-header-height: 56px;
+    }
+
+    body {
+        height: 100dvh;
+    }
+
+    .ss-main {
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .ss-workspace {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .ss-sidebar {
+        position: static;
+        order: 1;
+        width: 100%;
+        height: 42dvh;
+        border-right: none;
+        border-top: 1px solid var(--ss-border-color);
+    }
+
+    .ss-sidebar-hidden .ss-sidebar {
+        display: none;
+    }
+
+    .ss-canvas-container {
+        padding: 8px;
+    }
+
+    .ss-install-button {
+        top: calc(var(--ss-header-height) + 8px);
+        bottom: auto;
+        right: 8px;
+    }
+}
+
+/* Phone on its side: keep the tools beside the slide, but narrower. */
+@media (max-height: 500px) and (pointer: coarse) {
+    :root {
+        --ss-header-height: 48px;
+    }
+
+    body {
+        height: 100dvh;
+    }
+
+    .ss-main {
+        flex-direction: row;
+    }
+
+    .ss-sidebar {
+        position: static;
+        order: 0;
+        width: 260px;
+        height: auto;
+        border-top: none;
+        border-right: 1px solid var(--ss-border-color);
+    }
+
+    .ss-sidebar-hidden .ss-sidebar {
+        display: none;
+    }
+
+    .ss-canvas-container {
+        padding: 8px;
+    }
+}
+
+/* Smallest phones: the project name needs the room the logo takes. */
+@media (max-width: 360px) {
+    .ss-header-right::before {
+        display: none;
+    }
+}
