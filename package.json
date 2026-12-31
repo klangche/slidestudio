@@ -15,7 +15,8 @@
     "subpath": "node tests/subpath.mjs",
     "grayscale": "node tests/grayscale.mjs",
     "text-layout": "node tests/text-layout.mjs",
-    "guides": "node tests/guides.mjs"
+    "guides": "node tests/guides.mjs",
+    "upload-size": "node tests/upload-size.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

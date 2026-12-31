@@ -96,7 +96,7 @@ await openBackupSection();
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('#ss-backupBtn')]);
 const file = await download.path();
 const json = JSON.parse(readFileSync(file, 'utf8'));
-if (json.images?.length !== 2 || !json.images.every(i => String(i.bitmap).startsWith('data:image/png')))
+if (json.images?.length !== 2 || !json.images.every(i => String(i.bitmap).startsWith('data:image/')))
     errors.push('backup does not hold 2 images as data URLs');
 
 // Save Template downloads a project file without the images.

@@ -1612,40 +1612,98 @@ import { snapBox, snapReset } from './guidance.js';
     // IMAGE LOADING
     // ============================================================================
 
-    function loadImageFromFile(file) {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-            // Calculate center position of the latest (rightmost) slide
-            const numSlides = state.canvasSteps;
-            const lastSlideLeft = (numSlides - 1) * BASE_CANVAS_WIDTH;
-            const centerX = lastSlideLeft + BASE_CANVAS_WIDTH / 2;
-            const centerY = CANVAS_HEIGHT / 2;
+    // Uploads are stored no larger than the export needs (with some room to
+    // crop), as WebP where the browser can write it (Safari cannot). A full
+    // camera photo makes drawing and autosave slow and fills a phone's memory.
+    const MAX_SHORT_SIDE = 2160;
+    const MAX_LONG_SIDE = 4096;
 
-            // Position image so its center is at the slide center
-            const x = centerX - img.width / 2;
-            const y = centerY - img.height / 2;
+    const toBlob = (canvas, type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality));
 
-            const newImage = {
-                id: state.nextImageId++,
-                position: { x: x, y: y },
-                scale: 1.0,
-                rotation: 0,
-                originalWidth: img.width,
-                originalHeight: img.height,
-                bitmap: img,
-                visibleRect: { x: 0, y: 0, width: img.width, height: img.height },
-                domId: null
-            };
+    function readDataURL(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
+    }
 
-            state.images.push(newImage);
-            state.selectedImageId = newImage.id;
-            draw();
-            computeHandles();
-            notifySelectionChange();
-            recordHistory();
+    async function decodeURL(url) {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image;
+    }
+
+    async function prepareUpload(file) {
+        const objectURL = URL.createObjectURL(file);
+        let source;
+        try {
+            source = await decodeURL(objectURL);
+        } finally {
+            URL.revokeObjectURL(objectURL);
+        }
+        const { width, height } = source;
+        const factor = Math.min(1, MAX_SHORT_SIDE / Math.min(width, height), MAX_LONG_SIDE / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(width * factor);
+        canvas.height = Math.round(height * factor);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        // PNG is usually graphics or text: quality 1 keeps every pixel (lossless).
+        let blob = await toBlob(canvas, 'image/webp', file.type === 'image/png' ? 1 : 0.9);
+        if (blob?.type !== 'image/webp') {
+            // PNG keeps transparency, which JPEG would lose.
+            blob = await toBlob(canvas, file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92);
+        }
+        // A file that was not scaled down and is already smaller is kept as it is.
+        if (!blob || (factor === 1 && blob.size >= file.size)) blob = file;
+        const url = await readDataURL(blob);
+        const bitmap = await decodeURL(url);
+        urls.set(bitmap, url); // autosave and backup use these bytes as they are
+        return bitmap;
+    }
+
+    function addImage(bitmap) {
+        // Calculate center position of the latest (rightmost) slide
+        const numSlides = state.canvasSteps;
+        const lastSlideLeft = (numSlides - 1) * BASE_CANVAS_WIDTH;
+        const centerX = lastSlideLeft + BASE_CANVAS_WIDTH / 2;
+        const centerY = CANVAS_HEIGHT / 2;
+
+        // Position image so its center is at the slide center
+        const x = centerX - bitmap.width / 2;
+        const y = centerY - bitmap.height / 2;
+
+        const newImage = {
+            id: state.nextImageId++,
+            position: { x: x, y: y },
+            scale: 1.0,
+            rotation: 0,
+            originalWidth: bitmap.width,
+            originalHeight: bitmap.height,
+            bitmap: bitmap,
+            visibleRect: { x: 0, y: 0, width: bitmap.width, height: bitmap.height },
+            domId: null
         };
-        img.src = url;
+
+        state.images.push(newImage);
+        state.selectedImageId = newImage.id;
+        draw();
+        computeHandles();
+        notifySelectionChange();
+        recordHistory();
+    }
+
+    // One at a time: keeps the upload order and the memory use down.
+    let uploads = Promise.resolve();
+    function loadImageFromFile(file) {
+        uploads = uploads
+            .then(() => prepareUpload(file))
+            .then(addImage)
+            .catch(err => console.error('Could not load the image', file.name, err));
     }
 
     // ============================================================================
@@ -2101,53 +2159,47 @@ import { snapBox, snapReset } from './guidance.js';
         const img = getSelectedImage();
         if (!img || !file) return;
 
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const imgEl = new Image();
-            imgEl.onload = function () {
-                createImageBitmap(imgEl).then(bitmap => {
-                    const oldAspect = img.originalWidth / img.originalHeight;
-                    const newAspect = bitmap.width / bitmap.height;
+        prepareUpload(file)
+            .then(bitmap => {
+                const oldAspect = img.originalWidth / img.originalHeight;
+                const newAspect = bitmap.width / bitmap.height;
 
-                    img.bitmap = bitmap;
-                    img.originalWidth = bitmap.width;
-                    img.originalHeight = bitmap.height;
-                    // The new bitmap is a fresh, unflipped image.
-                    img.flipX = false;
-                    img.flipY = false;
+                img.bitmap = bitmap;
+                img.originalWidth = bitmap.width;
+                img.originalHeight = bitmap.height;
+                // The new bitmap is a fresh, unflipped image.
+                img.flipX = false;
+                img.flipY = false;
 
-                    // Re-pick the polaroid type for the new aspect ratio.
-                    if (img.polaroid) {
-                        img.polaroid.type = detectPolaroidType(img.originalWidth, img.originalHeight);
+                // Re-pick the polaroid type for the new aspect ratio.
+                if (img.polaroid) {
+                    img.polaroid.type = detectPolaroidType(img.originalWidth, img.originalHeight);
+                }
+
+                // Reset visible rect to full image
+                img.visibleRect = {
+                    x: 0,
+                    y: 0,
+                    width: bitmap.width,
+                    height: bitmap.height
+                };
+
+                // Adjust scale to maintain similar visual size
+                if (Math.abs(newAspect - oldAspect) > 0.01) {
+                    if (newAspect > oldAspect) {
+                        // Wider image
+                        img.scale = img.scale * (oldAspect / newAspect);
+                    } else {
+                        // Taller image
+                        img.scale = img.scale * (newAspect / oldAspect);
                     }
+                }
 
-                    // Reset visible rect to full image
-                    img.visibleRect = {
-                        x: 0,
-                        y: 0,
-                        width: bitmap.width,
-                        height: bitmap.height
-                    };
-
-                    // Adjust scale to maintain similar visual size
-                    if (Math.abs(newAspect - oldAspect) > 0.01) {
-                        if (newAspect > oldAspect) {
-                            // Wider image
-                            img.scale = img.scale * (oldAspect / newAspect);
-                        } else {
-                            // Taller image
-                            img.scale = img.scale * (newAspect / oldAspect);
-                        }
-                    }
-
-                    draw();
-                    computeHandles();
-                    recordHistory();
-                });
-            };
-            imgEl.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
+                draw();
+                computeHandles();
+                recordHistory();
+            })
+            .catch(err => console.error('Could not load the image', file.name, err));
     }
 
     // Temporarily deselect (removes selection outlines from the image canvas)
@@ -2187,7 +2239,7 @@ import { snapBox, snapReset } from './guidance.js';
         notifySelectionChange();
     }
 
-    // Backups: the images with each bitmap as a PNG data URL.
+    // Backups: the images with each bitmap as a data URL.
     const urls = new WeakMap(); // a bitmap never changes, encode it once
 
     function exportImages() {
@@ -2197,7 +2249,8 @@ import { snapBox, snapReset } from './guidance.js';
                 c.width = img.bitmap.width;
                 c.height = img.bitmap.height;
                 c.getContext('2d').drawImage(img.bitmap, 0, 0);
-                urls.set(img.bitmap, c.toDataURL('image/png'));
+                // A flipped image: quality 1 is lossless. Safari writes PNG, which is fine.
+                urls.set(img.bitmap, c.toDataURL('image/webp', 1));
             }
             return { ...copyImage(img), bitmap: urls.get(img.bitmap) };
         });
@@ -2216,6 +2269,8 @@ import { snapBox, snapReset } from './guidance.js';
             bitmap.src = url;
             await bitmap.decode();
             bitmaps.set(url, bitmap);
+            // Not compressed again on the next save. PNG (older projects) is.
+            if (!url.startsWith('data:image/png')) urls.set(bitmap, url);
         }
         state.nextImageId = Math.max(state.nextImageId, ...images.map(img => img.id + 1));
         return images.map(img => ({ ...img, domId: null, bitmap: bitmaps.get(img.bitmap) }));
