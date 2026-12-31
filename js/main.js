@@ -16,4 +16,5 @@ import './text-editor2.js';
 import './text2-transform.js';
 import './image-transform.js';
 import './touch.js';
+import './toolbar.js';
 import './selfcheck.js';

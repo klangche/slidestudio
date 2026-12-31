@@ -58,6 +58,7 @@ jobs:
           npm run touch
           npm run phone-layout
           npm run share
+          npm run phone-toolbar
           npm run offline
           npm run restore-state
           npm run save-state
