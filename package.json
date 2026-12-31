@@ -19,6 +19,7 @@
     "touch": "node tests/touch.mjs",
     "phone-layout": "node tests/phone-layout.mjs",
     "share": "node tests/share.mjs",
+    "phone-toolbar": "node tests/phone-toolbar.mjs",
     "upload-size": "node tests/upload-size.mjs"
   },
   "devDependencies": {
