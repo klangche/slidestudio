@@ -62,6 +62,27 @@ await drag(...(await centre('.ss-text2-element')), 30, 80);
 const to = await text();
 assert.ok(to[1] > from[1] + 100, `one finger moves text, got ${JSON.stringify([from, to])}`);
 
+// Neither a jittery tap nor a pinch moves text (releasing may round to a whole pixel).
+const still = async message => {
+    const now = await text();
+    assert.ok(Math.hypot(now[0] - to[0], now[1] - to[1]) < 1, `${message}, got ${JSON.stringify([to, now])}`);
+};
+const [sx, sy] = await centre('.ss-text2-element');
+await drag(sx, sy, 3, 3);
+await still('a jittery tap leaves text in place');
+await touch('touchStart', [[sx, sy]]);
+await touch('touchStart', [
+    [sx, sy],
+    [sx + 60, sy]
+]);
+await touch('touchMove', [
+    [sx - 30, sy],
+    [sx + 90, sy]
+]);
+await touch('touchEnd', []);
+await page.waitForTimeout(500);
+await still('a pinch leaves text in place');
+
 const [tx, ty] = await centre('.ss-text2-element');
 for (let tap = 0; tap < 2; tap++) {
     await touch('touchStart', [[tx, ty]]);
